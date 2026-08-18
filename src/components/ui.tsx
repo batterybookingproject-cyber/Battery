@@ -1,0 +1,48 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Product } from "@/data/catalog";
+
+export function Icon({ name, size = 18 }: { name: string; size?: number }) {
+  const props = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const paths: Record<string, ReactNode> = {
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6"/></>,
+    search: <><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.25 4.25"/></>,
+    cart: <><path d="M3 4h2l1.7 10.2a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 1.95-1.55L21 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></>,
+    user: <><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20c.7-3.2 3.3-5 7.2-5s6.5 1.8 7.2 5"/></>,
+    menu: <><path d="M4 7h16M4 12h16M4 17h16"/></>,
+    close: <><path d="m6 6 12 12M18 6 6 18"/></>,
+    bolt: <path d="m13 2-8 12h6l-1 8 9-13h-6l0-7Z"/>,
+    check: <path d="m5 12 4 4L19 6"/>,
+    truck: <><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="1.8"/></>,
+    shield: <path d="M12 3 20 6v5c0 5.2-3.4 8.6-8 10-4.6-1.4-8-4.8-8-10V6l8-3Z"/>,
+    pin: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
+    phone: <path d="M8 3h3l1.5 4-2 1.4a15 15 0 0 0 5 5l1.4-2 4 1.5v3c0 1.1-.9 2-2 2C10.2 17.9 6.1 13.8 6.1 5.1c0-1.1.8-2 1.9-2.1Z"/>,
+    heart: <path d="M20.8 8.6c0 5.2-8.8 10.5-8.8 10.5S3.2 13.8 3.2 8.6A4.4 4.4 0 0 1 12 8a4.4 4.4 0 0 1 8.8.6Z"/>,
+    plus: <><path d="M12 5v14M5 12h14"/></>,
+    minus: <path d="M5 12h14"/>,
+    chevron: <path d="m7 10 5 5 5-5"/>,
+    filter: <path d="M4 6h16M7 12h10m-7 6h4"/>,
+  };
+  return <svg {...props} aria-hidden="true">{paths[name] || paths.bolt}</svg>;
+}
+
+export function Logo() {
+  return <Link href="/" className="logo" aria-label="Voltloop home"><span className="logo-orbit"><i/></span><span>volt<span>loop</span></span></Link>;
+}
+
+export function BatteryVisual({ tone = "olive", compact = false }: { tone?: string; compact?: boolean }) {
+  return <div className={`classic-battery ${tone} ${compact ? "compact" : ""}`} aria-label="Battery illustration">
+    <i className="battery-top battery-top-left"/><i className="battery-top battery-top-right"/><span className="battery-grip"/>
+    <div className="classic-battery-face"><b>VOLT<br/><em>LOOP</em></b><span><Icon name="bolt" size={18}/> 12V</span><div className="charge-lines"><i/><i/><i/></div></div>
+  </div>;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) { return <span className="eyebrow"><i/>{children}</span>; }
+
+export function SectionTitle({ eyebrow, title, link }: { eyebrow: string; title: string; link?: string }) { return <div className="section-title"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2></div>{link && <Link href={link} className="text-link">View all <Icon name="arrow" size={16}/></Link>}</div>; }
+
+export function InfoCard({ icon, title, text }: { icon: string; title: string; text: string }) { return <article><span><Icon name={icon}/></span><h3>{title}</h3><p>{text}</p></article>; }
+
+export function ProductCard({ product }: { product: Product }) { return <article className="battery-product"><div className={`battery-product-art ${product.tone}`}>{product.tag && <span>{product.tag}</span>}<button aria-label="Save product"><Icon name="heart" size={16}/></button><BatteryVisual tone={product.tone} compact/></div><div className="battery-product-copy"><small>{product.category}</small><h3>{product.name}</h3><p>{product.spec}<i/> {product.feature}</p><div><strong>{product.price}</strong><del>{product.oldPrice}</del><b>{product.discount}</b></div><Link href={`/products/${product.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>View details <Icon name="arrow" size={15}/></Link></div></article>; }
+
+export function Breadcrumb({ items }: { items: string[] }) { return <div className="breadcrumb"><Link href="/">Home</Link>{items.map(item => <span key={item}><i>/</i>{item}</span>)}</div>; }

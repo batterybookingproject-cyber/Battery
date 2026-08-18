@@ -1,15 +1,32 @@
 import type { Metadata } from "next";
+import { siteUrl, siteName } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Voltloop | Batteries, delivered in Bengaluru",
-  description: "Stage 1 UI for a Bengaluru battery ecommerce store.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Voltloop | Batteries, delivered in Bengaluru",
+    template: `%s | ${siteName}`,
+  },
+  description: "Genuine car, inverter, two-wheeler and solar batteries with clear prices, doorstep delivery and certified installation.",
+  openGraph: { siteName, locale: "en_IN", type: "website" },
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: siteName,
+  url: siteUrl,
+  areaServed: "Bengaluru, India",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
+        {children}
+      </body>
     </html>
   );
 }

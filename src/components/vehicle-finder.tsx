@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Icon, Eyebrow, BatteryVisual } from "@/components/ui";
+import { fitBatteries, finderCategories, groupSpec, type FitModel } from "@/data/fitment";
+import { inr, initials, modelKeyOf, groupKind, slugify } from "@/lib/format";
+
+export function VehicleFinder({ lockedCategory = "", children }: { lockedCategory?: string; children?: ReactNode }) {
+  const [category, setCategory] = useState(lockedCategory);
+  const [makeName, setMakeName] = useState("");
+  const [modelKey, setModelKey] = useState("");
+  const [query, setQuery] = useState("");
+
+  const locked = Boolean(lockedCategory);
+  const config = finderCategories[category];
+  const make = config ? config.makes.find(item => item.name === makeName) : undefined;
+  const model = make ? make.models.find(item => modelKeyOf(item) === modelKey) : undefined;
+  const stage = !config ? 1 : !make ? 2 : !model ? 3 : 4;
+  const matches = model ? fitBatteries.filter(battery => battery.group === model.group) : [];
+  const term = query.trim().toLowerCase();
+
+  function chooseCategory(name: string) { setCategory(name); setMakeName(""); setModelKey(""); setQuery(""); }
+  function chooseMake(name: string) { setMakeName(name); setModelKey(""); setQuery(""); }
+  function chooseModel(item: FitModel) { setModelKey(modelKeyOf(item)); setQuery(""); }
+  function reset() { chooseCategory(lockedCategory); }
+
+  const steps = locked && config
+    ? [config.makeStep, config.modelStep, "Batteries"]
+    : ["Vehicle type", config ? config.makeStep : "Brand", config ? config.modelStep : "Model", "Batteries"];
+  const stepOffset = locked ? 1 : 0;
+
+  return <>
+    <section className="finder-wizard-new">
+      <div className="finder-steps">
+        {steps.map((label, i) => <div className={stage >= i + 1 + stepOffset ? "active" : ""} key={label}><i>{i + 1}</i><span>{label}</span></div>)}
+      </div>
+
+      {stage > (locked ? 2 : 1) && <div className="finder-trail">
+        {!locked && <button onClick={reset}><Icon name="check" size={12}/> {category}</button>}
+        {make && <button onClick={() => chooseCategory(category)}><Icon name="check" size={12}/> {make.name}</button>}
+        {make && model && <button onClick={() => chooseMake(make.name)}><Icon name="check" size={12}/> {model.name} {model.fuel}</button>}
+        <button className="finder-trail-reset" onClick={reset}>Start again</button>
+      </div>}
+
+      <div className="finder-body">
+        {stage === 1 && <>
+          <Eyebrow>STEP 01</Eyebrow>
+          <h2>What needs a new battery?</h2>
+          <p className="finder-hint">Choose a category to see the brands we carry fitment data for.</p>
+          <div className="finder-options">
+            {Object.entries(finderCategories).map(([name, item]) => <button key={name} onClick={() => chooseCategory(name)}>
+              <span>{item.symbol}</span>{name}
+            </button>)}
+          </div>
+        </>}
+
+        {stage === 2 && config && <>
+          <Eyebrow>STEP {locked ? "01" : "02"}</Eyebrow>
+          <h2>{config.makeHeading}</h2>
+          <p className="finder-hint">{config.makeHint}</p>
+          <label className="finder-search"><Icon name="search" size={16}/>
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${config.makes.length} ${config.searchNoun}`}/>
+          </label>
+          <div className="brand-picker">
+            {config.makes.filter(item => item.name.toLowerCase().includes(term)).map(item => <button key={item.name} onClick={() => chooseMake(item.name)}>
+              <span>{initials(item.name)}</span>
+              <b>{item.name}</b>
+              <small>{item.models.length} {item.models.length === 1 ? "option" : "options"}</small>
+            </button>)}
+          </div>
+          {config.makes.filter(item => item.name.toLowerCase().includes(term)).length === 0 && <p className="finder-empty">No brand matches “{query}”. <button className="reset-link" onClick={() => setQuery("")}>Clear search</button></p>}
+          {!locked && <div className="finder-controls"><button className="button button-light" onClick={reset}>Back</button></div>}
+        </>}
+
+        {stage === 3 && config && make && <>
+          <Eyebrow>STEP {locked ? "02" : "03"}</Eyebrow>
+          <h2>Which {make.name} do you have?</h2>
+          <p className="finder-hint">{config.modelHint}</p>
+          <label className="finder-search"><Icon name="search" size={16}/>
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${make.models.length} ${make.name} ${config.modelStep.toLowerCase()}s`}/>
+          </label>
+          <div className="model-picker">
+            {make.models.filter(item => `${item.name} ${item.fuel}`.toLowerCase().includes(term)).map(item => <button key={modelKeyOf(item)} onClick={() => chooseModel(item)}>
+              <div><b>{item.name}</b><small>{item.fuel} · {item.years}</small></div>
+              <em>{groupSpec[item.group].split(" · ")[0]}</em>
+              <Icon name="chevron" size={17}/>
+            </button>)}
+          </div>
+          {make.models.filter(item => `${item.name} ${item.fuel}`.toLowerCase().includes(term)).length === 0 && <p className="finder-empty">Nothing matches “{query}”. <button className="reset-link" onClick={() => setQuery("")}>Clear search</button></p>}
+          <div className="finder-controls"><button className="button button-light" onClick={() => chooseCategory(category)}>Back to brands</button></div>
+        </>}
+
+        {stage === 4 && config && make && model && <>
+          <Eyebrow>YOUR MATCHES</Eyebrow>
+          <h2>{matches.length} batteries fit your {make.name} {model.name}.</h2>
+          <div className="fitment-summary">
+            <span><Icon name="check" size={17}/></span>
+            <div>
+              <b>{make.name} {model.name} · {model.fuel}</b>
+              <small>{model.years} · needs {groupSpec[model.group]}</small>
+            </div>
+            <button className="reset-link" onClick={() => chooseMake(make.name)}>Change {config.modelStep.toLowerCase()}</button>
+          </div>
+          <div className="fitment-results">
+            {matches.map(battery => <article className="fitment-card" key={battery.name}>
+              <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}`}>
+                {battery.tag && <span>{battery.tag}</span>}
+                <BatteryVisual tone={battery.tone} compact/>
+              </div>
+              <div className="fitment-copy">
+                <small>{battery.brand}</small>
+                <h3>{battery.name}</h3>
+                <p>{groupSpec[battery.group]}</p>
+                <div className="fitment-facts">
+                  <span><Icon name="check" size={12}/> Confirmed fit</span>
+                  <span><Icon name="shield" size={12}/> {battery.warranty} warranty</span>
+                  <span><Icon name="truck" size={12}/> Free installation</span>
+                </div>
+                <div className="fitment-price">
+                  <strong>{inr(battery.price)}</strong>
+                  <del>{inr(battery.mrp)}</del>
+                  <b>{Math.round((1 - battery.price / battery.mrp) * 100)}% off</b>
+                </div>
+                <div className="fitment-actions">
+                  <Link className="button button-dark" href={`/products/${slugify(battery.name)}`}>View battery <Icon name="arrow"/></Link>
+                  <Link className="button button-light" href="/cart">Add to cart</Link>
+                </div>
+              </div>
+            </article>)}
+          </div>
+          <div className="finder-controls">
+            <button className="button button-light" onClick={() => chooseMake(make.name)}>Back to models</button>
+            <button className="reset-link" onClick={reset}>Start again</button>
+          </div>
+        </>}
+      </div>
+    </section>
+    {!model && children}
+  </>;
+}
