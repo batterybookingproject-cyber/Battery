@@ -1,0 +1,100 @@
+# Supabase — Stage 2
+
+Schema, Row Level Security policies, storage buckets and seed data for the
+battery e-commerce platform. Nothing in the app reads from Supabase yet; that
+happens in Stage 4. This stage delivers the database and the client wiring.
+
+## What is here
+
+| Path | Purpose |
+|---|---|
+| `migrations/0001_enums_and_helpers.sql` | 17 enum types, `set_updated_at()` |
+| `migrations/0002_identity.sql` | `profiles`, `addresses`, role helpers, privilege guard |
+| `migrations/0003_catalogue.sql` | tax classes, categories, brands, products, variants, images, specs, documents |
+| `migrations/0004_fitment.sql` | vehicles, product↔vehicle fitment, part-number cross references |
+| `migrations/0005_commerce.sql` | inventory movements, carts, coupons, shipping zones and rates |
+| `migrations/0006_orders.sql` | orders, items, status history, shipments, payments, refunds, returns, warranty |
+| `migrations/0007_engagement_and_content.sql` | reviews, wishlists, banners, CMS pages, FAQs, enquiries, audit log, settings |
+| `migrations/0008_rls_policies.sql` | RLS enabled on all 38 tables + 87 policies |
+| `migrations/0009_storage.sql` | 5 storage buckets and their access policies |
+| `migrations/0010_grants.sql` | explicit privilege grants for `anon` / `authenticated` / `service_role` |
+| `seed.sql` | reference data + 129 vehicles, 59 products, 463 fitment mappings |
+
+## Applying it
+
+You need a Supabase project first. Create one at <https://supabase.com>, then:
+
+### Option A — Supabase CLI (recommended)
+
+```bash
+npm install -g supabase
+supabase link --project-ref <your-project-ref>
+supabase db push          # applies migrations/ in filename order
+psql "$DATABASE_URL" -f supabase/seed.sql   # or paste seed.sql into the SQL editor
+```
+
+### Option B — SQL editor in the dashboard
+
+Run the files **in filename order**, one at a time: `0001` through `0010`, then
+`seed.sql`. Order matters — later migrations depend on earlier ones.
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` and fill in the values from
+**Project Settings → API**:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+SUPABASE_SERVICE_ROLE_KEY=<service role key>
+```
+
+`.env.local` is already gitignored. The service role key bypasses every RLS
+policy — keep it server-side, never prefix it with `NEXT_PUBLIC_`.
+
+## Authorisation model
+
+RLS is the authorisation layer, not the table grants. A role holding `SELECT`
+with no matching policy still reads zero rows.
+
+- **Public read** is limited to `status = 'active'` products, active categories,
+  published CMS pages and approved reviews.
+- **Customers** reach only their own rows, matched on `auth.uid()`.
+- **Staff** reach is decided by the helper functions in `0002`:
+  `is_staff()`, `can_edit_catalogue()`, `can_process_orders()`, `is_admin()`,
+  `is_super_admin()`. These are `SECURITY DEFINER` with a pinned `search_path`,
+  which is what stops a policy on `profiles` from recursing into itself.
+- **Orders, payments, refunds, inventory and audit rows** have no customer write
+  policy at all. Those writes go through server actions using the service role.
+- **The audit log has no UPDATE or DELETE policy**, so history cannot be
+  rewritten through the API even by a super admin.
+
+### Role matrix (documentation section 12.2)
+
+| Role | Catalogue | Orders | Coupons / reports | Staff & settings |
+|---|---|---|---|---|
+| `customer` | read | own only | — | — |
+| `support` | read | read | — | — |
+| `order_processor` | read | read + progress | — | — |
+| `catalogue_editor` | read + write | read | — | — |
+| `manager` | read + write | read + progress | yes | — |
+| `super_admin` | read + write | read + progress | yes | yes |
+
+## Regenerating types
+
+`src/types/database.ts` is generated from these migrations. Once the Supabase
+CLI is linked:
+
+```bash
+supabase gen types typescript --linked > src/types/database.ts
+```
+
+## Storage buckets
+
+| Bucket | Public | Contents |
+|---|---|---|
+| `product-images` | yes | product photography (5 MB, image types only) |
+| `brand-logos` | yes | brand marks (2 MB) |
+| `banners` | yes | homepage and category banners (8 MB) |
+| `documents` | yes | datasheets and manuals (20 MB, PDF only) |
+| `invoices` | **no** | order invoices, stored under `<user_id>/`, signed URLs only |
