@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
-import { AccountPage } from "@/components/pages";
+import { AccountShell } from "@/components/account/shell";
+import { getMyAddresses } from "@/lib/account/queries";
+import { AddressBook } from "@/components/account/pages";
 
 export const metadata: Metadata = {
   title: "Address book",
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <StoreShell><AccountPage page="addresses" /></StoreShell>;
+export default async function Page() {
+  const addresses = await getMyAddresses();
+  return <StoreShell><AccountShell page="addresses"><AddressBook addresses={addresses}/></AccountShell></StoreShell>;
 }

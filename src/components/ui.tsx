@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Product } from "@/data/catalog";
+import { WishlistButton } from "@/components/account/forms";
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const props = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -43,12 +44,12 @@ export function SectionTitle({ eyebrow, title, link }: { eyebrow: string; title:
 
 export function InfoCard({ icon, title, text }: { icon: string; title: string; text: string }) { return <article><span><Icon name={icon}/></span><h3>{title}</h3><p>{text}</p></article>; }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, saved = false }: { product: Product; saved?: boolean }) {
   const soldOut = product.stock <= 0;
   return <article className="battery-product">
     <div className={`battery-product-art ${product.tone}`}>
       {product.tag && <span>{product.tag}</span>}
-      <button aria-label="Save product"><Icon name="heart" size={16}/></button>
+      <WishlistButton slug={product.slug} saved={saved}/>
       <BatteryVisual tone={product.tone} compact/>
       {soldOut && <em className="stock-flag stock-out">Sold out</em>}
       {!soldOut && product.stockLabel === "Low stock" && <em className="stock-flag stock-low">Low stock</em>}

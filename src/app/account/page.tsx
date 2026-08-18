@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
-import { AccountPage } from "@/components/pages";
+import { AccountShell } from "@/components/account/shell";
+import { getAccountStats, getMyOrders } from "@/lib/account/queries";
+import { Overview } from "@/components/account/pages";
 
 export const metadata: Metadata = {
   title: "My account",
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <StoreShell><AccountPage page="overview" /></StoreShell>;
+export default async function Page() {
+  const [stats, orders] = await Promise.all([getAccountStats(), getMyOrders()]);
+  return <StoreShell><AccountShell page="overview"><Overview stats={stats} orders={orders}/></AccountShell></StoreShell>;
 }

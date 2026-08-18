@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
-import { AccountPage } from "@/components/pages";
+import { AccountShell } from "@/components/account/shell";
+import { getMyWarranties, getRegisterableItems } from "@/lib/account/queries";
+import { WarrantyWallet } from "@/components/account/pages";
 
 export const metadata: Metadata = {
   title: "Warranty wallet",
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <StoreShell><AccountPage page="warranty" /></StoreShell>;
+export default async function Page() {
+  const [warranties, registerable] = await Promise.all([getMyWarranties(), getRegisterableItems()]);
+  return <StoreShell><AccountShell page="warranty"><WarrantyWallet warranties={warranties} registerable={registerable}/></AccountShell></StoreShell>;
 }
