@@ -5,6 +5,7 @@ import {
   CategoryForm, BrandForm, TaxClassForm, ZoneForm, RateForm, SettingsForm,
   CmsPageForm, FaqForm, BannerForm, Expandable,
 } from "./catalog-forms";
+import { ImageUpload, ImageControls } from "./fitment-forms";
 import {
   getProductForEdit, getProductFormOptions, getAdminCategories, getAdminBrands,
   getTaxClasses, getShippingZones, getStoreSettings, getCmsPages, getFaqs, getBanners,
@@ -86,12 +87,22 @@ export async function AdminProductEdit({ id }: { id: string }) {
         <div className="admin-panel">
           <h3>Images</h3>
           {product.product_images.length === 0
-            ? <p className="admin-hint">No images yet. Upload to the product-images bucket in Supabase Storage and reference the public URL.</p>
-            : product.product_images.map(i => (
-                <div className="side-row" key={i.id}>
-                  <div><b>{i.is_primary ? "Primary" : `#${i.sort_order}`}</b><small>{i.url.slice(0, 42)}…</small></div>
-                </div>
-              ))}
+            ? <p className="admin-hint">No images yet. The first one you upload becomes the main image.</p>
+            : product.product_images
+                .slice()
+                .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
+                .map(i => (
+                  <div className="side-row image-row" key={i.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={i.url} alt={i.alt_text} width={54} height={44} className="image-thumb"/>
+                    <div>
+                      <b>{i.is_primary ? "Main image" : `Image ${i.sort_order + 1}`}</b>
+                      <small>{i.alt_text || "No alt text"}</small>
+                    </div>
+                    <ImageControls productId={product.id} imageId={i.id} isPrimary={i.is_primary}/>
+                  </div>
+                ))}
+          <Expandable label="Upload an image"><ImageUpload productId={product.id}/></Expandable>
         </div>
 
         <div className="admin-panel">

@@ -103,6 +103,11 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 
 .contact-form { display:grid;gap:13px;align-content:start; }.contact-form textarea { height:auto;padding:9px;line-height:1.55;resize:vertical; }.contact-form .button { margin-top:4px; }
 
+
+.image-row { align-items:center; }.image-thumb { border-radius:6px;object-fit:cover;border:1px solid #dce2da;flex:none; }
+.year-pair { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+.admin-form input[type=file] { height:auto;padding:8px 9px;font:10px Manrope,sans-serif; }
+.data-row .row-action,.data-row .remove-link { margin-left:7px; }
 .admin-form fieldset { border:1px solid #dce2da;border-radius:10px;padding:15px;margin:0;display:grid;gap:11px; }.admin-form legend { padding:0 6px;color:#647069;font:9px 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase; }.admin-form textarea { height:auto;padding:9px;line-height:1.55;resize:vertical;border:1px solid #d9ded6;border-radius:7px;background:white;color:var(--ink);font:11px Manrope,sans-serif;outline:0; }.admin-form label.check { display:flex;align-items:center;gap:7px;color:#5d6b62;font:10px Manrope,sans-serif;letter-spacing:0;text-transform:none; }.admin-form label small { color:#94a099;text-transform:none;letter-spacing:0; }
 .product-form { max-width:640px; }
 .admin-inline-form { margin-top:10px;padding:12px;border:1px dashed #d3dbd1;border-radius:9px;background:#fbfcf9;display:grid;gap:9px; }
@@ -149,6 +154,8 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 .auth-card .auth-alert-error { border-color:#eccbbb;background:#fff5ef;color:#b64d2c; }.auth-card .auth-alert-ok { border-color:#cbd9fa;background:#f2f6ff;color:#24468f; }.auth-card small { color:#697080; }
 
 .finder-trail { border-color:#e5ded4;background:#fffdf9; }.finder-trail > button { border-color:#cfdcf7;background:#e9efff;color:#24468f; }.finder-trail > button svg { color:#2456b8; }.finder-search { border-color:#ded4c9;background:#fffdf9; }.finder-options button:hover,.brand-picker button:hover,.model-picker button:hover { border-color:#8fb0ee; }.brand-picker span { background:#e4ecff;color:#2456b8; }.model-picker em { background:#e9efff;color:#2456b8; }
+
+.image-thumb { border-color:#e5ded4; }
 .admin-form fieldset { border-color:#e3dcd3; }.admin-form textarea,.variant-grid input,.variant-grid select { border-color:#ded4c9; }.admin-inline-form { border-color:#e0d7cc;background:#fffdf9; }
 
 .admin-form input,.admin-form select,.stock-form input,.stock-form select,.row-action,.table-controls select { border-color:#ded4c9; }.row-action:hover:not(:disabled) { border-color:#8fb0ee;background:#f2f6ff; }.data-row a { color:#2456b8; }

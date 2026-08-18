@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminPending } from "@/components/admin/modules";
+import { AdminFitment } from "@/components/admin/fitment-module";
 
 export const metadata: Metadata = {
   title: "Fitment",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminPending title="Fitment" note="Vehicle master data and product compatibility are seeded and already power the storefront finder. The bulk CSV editor for maintaining them is still to be built."/>;
+  return <AdminFitment/>;
 }

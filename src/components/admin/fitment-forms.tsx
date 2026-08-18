@@ -1,0 +1,178 @@
+"use client";
+
+import { useActionState } from "react";
+import { Icon } from "@/components/ui";
+import {
+  saveVehicle, deleteVehicle, importVehicles, rebuildFitmentLinks, type FitmentState,
+} from "@/lib/admin/fitment-actions";
+import {
+  uploadProductImage, deleteProductImage, setPrimaryImage, type MediaState,
+} from "@/lib/admin/media-actions";
+
+const EMPTY_FIT: FitmentState = {};
+const EMPTY_MEDIA: MediaState = {};
+
+function Feedback({ state }: { state: { error?: string; message?: string } }) {
+  if (!state.error && !state.message) return null;
+  return (
+    <p className={`auth-alert ${state.error ? "auth-alert-error" : "auth-alert-ok"}`}
+       role={state.error ? "alert" : "status"}>{state.error ?? state.message}</p>
+  );
+}
+
+const VEHICLE_TYPES = [
+  ["car", "Car"], ["two_wheeler", "Two-wheeler"], ["inverter", "Inverter"],
+  ["solar", "Solar"], ["commercial", "Commercial"], ["marine", "Marine"],
+] as const;
+
+export type VehicleRow = {
+  id: string; vehicle_type: string; make: string; model: string;
+  variant: string | null; year_from: number | null; year_to: number | null; fitment_group: string;
+};
+
+/** Add or edit one car / bike / equipment entry. */
+export function VehicleForm({ vehicle, groups }: { vehicle?: VehicleRow; groups: string[] }) {
+  const [state, action, pending] = useActionState(saveVehicle, EMPTY_FIT);
+
+  return (
+    <form action={action} className="admin-form">
+      <Feedback state={state}/>
+      {vehicle && <input type="hidden" name="vehicleId" value={vehicle.id}/>}
+
+      <div className="two-inputs">
+        <label>Type
+          <select name="vehicle_type" defaultValue={vehicle?.vehicle_type ?? "car"}>
+            {VEHICLE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label>Fitment group <small>matches the product specification</small>
+          <input name="fitment_group" list="fitment-groups" defaultValue={vehicle?.fitment_group ?? ""} placeholder="DIN50" required/>
+          <datalist id="fitment-groups">
+            {groups.map(g => <option key={g} value={g}/>)}
+          </datalist>
+        </label>
+      </div>
+
+      <div className="two-inputs">
+        <label>Make<input name="make" defaultValue={vehicle?.make ?? ""} placeholder="Hyundai" required/></label>
+        <label>Model<input name="model" defaultValue={vehicle?.model ?? ""} placeholder="Creta" required/></label>
+      </div>
+
+      <div className="two-inputs">
+        <label>Variant <small>fuel, or load profile for equipment</small>
+          <input name="variant" defaultValue={vehicle?.variant ?? ""} placeholder="Petrol"/>
+        </label>
+        <label>Years
+          <span className="year-pair">
+            <input name="year_from" type="number" min="1900" max="2100" defaultValue={vehicle?.year_from ?? ""} placeholder="2020"/>
+            <input name="year_to" type="number" min="1900" max="2100" defaultValue={vehicle?.year_to ?? ""} placeholder="2026"/>
+          </span>
+        </label>
+      </div>
+
+      <button className="button button-dark" disabled={pending}>
+        {pending ? "Saving…" : vehicle ? "Save vehicle" : "Add vehicle"} <Icon name="arrow" size={15}/>
+      </button>
+    </form>
+  );
+}
+
+export function DeleteVehicle({ vehicleId }: { vehicleId: string }) {
+  const [state, action, pending] = useActionState(deleteVehicle, EMPTY_FIT);
+  return (
+    <form action={action}>
+      <input type="hidden" name="vehicleId" value={vehicleId}/>
+      <button className="remove-link" disabled={pending} title={state.error ?? ""}>
+        {pending ? "…" : "Remove"}
+      </button>
+    </form>
+  );
+}
+
+/** Paste-a-CSV bulk import. Validates the whole file before writing anything. */
+export function VehicleImport() {
+  const [state, action, pending] = useActionState(importVehicles, EMPTY_FIT);
+  return (
+    <form action={action} className="admin-form">
+      <Feedback state={state}/>
+      <label>Paste CSV rows
+        <textarea
+          name="csv"
+          rows={6}
+          placeholder={"type,make,model,variant,year_from,year_to,fitment_group\ncar,Hyundai,Creta,Petrol,2020,2026,DIN50\ncar,Hyundai,Creta,Diesel,2020,2026,DIN60"}
+        />
+      </label>
+      <p className="admin-hint">
+        Nothing is written unless every row is valid. Duplicates are skipped.
+      </p>
+      <button className="button button-dark" disabled={pending}>
+        {pending ? "Importing…" : "Import vehicles"} <Icon name="arrow" size={15}/>
+      </button>
+    </form>
+  );
+}
+
+/** Re-links products to vehicles by matching fitment groups. */
+export function RebuildLinks() {
+  const [state, action, pending] = useActionState(rebuildFitmentLinks, EMPTY_FIT);
+  return (
+    <form action={action}>
+      <Feedback state={state}/>
+      <button className="button button-light" disabled={pending}>
+        {pending ? "Linking…" : "Rebuild product links"}
+      </button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Product images
+// ---------------------------------------------------------------------------
+
+/** Upload a photo straight into the product-images bucket. */
+export function ImageUpload({ productId }: { productId: string }) {
+  const [state, action, pending] = useActionState(uploadProductImage, EMPTY_MEDIA);
+  return (
+    <form action={action} className="admin-inline-form">
+      <Feedback state={state}/>
+      <input type="hidden" name="productId" value={productId}/>
+      <label>Image file <small>PNG, JPEG, WebP or AVIF, up to 5 MB</small>
+        <input name="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" required/>
+      </label>
+      <label>Alt text <small>required — describes the image for screen readers</small>
+        <input name="alt_text" placeholder="Amaron Hi Life battery, front view" required/>
+      </label>
+      <button className="button button-dark" disabled={pending}>
+        {pending ? "Uploading…" : "Upload image"} <Icon name="arrow" size={15}/>
+      </button>
+    </form>
+  );
+}
+
+export function ImageControls({ productId, imageId, isPrimary }: {
+  productId: string; imageId: string; isPrimary: boolean;
+}) {
+  const [, primaryAction, settingPrimary] = useActionState(setPrimaryImage, EMPTY_MEDIA);
+  const [removeState, removeAction, removing] = useActionState(deleteProductImage, EMPTY_MEDIA);
+
+  return (
+    <div className="address-controls">
+      {!isPrimary && (
+        <form action={primaryAction}>
+          <input type="hidden" name="productId" value={productId}/>
+          <input type="hidden" name="imageId" value={imageId}/>
+          <button className="row-action" disabled={settingPrimary}>
+            {settingPrimary ? "…" : "Make main"}
+          </button>
+        </form>
+      )}
+      <form action={removeAction}>
+        <input type="hidden" name="productId" value={productId}/>
+        <input type="hidden" name="imageId" value={imageId}/>
+        <button className="remove-link" disabled={removing} title={removeState.error ?? ""}>
+          {removing ? "…" : "Remove"}
+        </button>
+      </form>
+    </div>
+  );
+}
