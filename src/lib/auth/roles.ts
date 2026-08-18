@@ -1,0 +1,58 @@
+import type { Enums } from "@/types/database";
+
+export type UserRole = Enums<"user_role">;
+
+/** Everyone who is not a plain customer (documentation section 12.2). */
+export const STAFF_ROLES: UserRole[] = [
+  "support",
+  "order_processor",
+  "catalogue_editor",
+  "manager",
+  "super_admin",
+];
+
+export const CATALOGUE_ROLES: UserRole[] = ["catalogue_editor", "manager", "super_admin"];
+export const ORDER_ROLES: UserRole[] = ["order_processor", "manager", "super_admin"];
+export const ADMIN_ROLES: UserRole[] = ["manager", "super_admin"];
+
+export const isStaff = (role: UserRole | null | undefined) =>
+  !!role && STAFF_ROLES.includes(role);
+
+/**
+ * Which admin modules each role may open. Mirrors the SQL policies in
+ * supabase/migrations/0008_rls_policies.sql — the database is the real gate,
+ * this only decides what the UI lets you navigate to.
+ */
+export const ADMIN_MODULE_ROLES: Record<string, UserRole[]> = {
+  "/admin": STAFF_ROLES,
+  "/admin/orders": ORDER_ROLES.concat("support"),
+  "/admin/products": CATALOGUE_ROLES,
+  "/admin/inventory": CATALOGUE_ROLES,
+  "/admin/fitment": CATALOGUE_ROLES,
+  "/admin/content": CATALOGUE_ROLES,
+  "/admin/customers": STAFF_ROLES,
+  "/admin/reports": ADMIN_ROLES,
+  "/admin/settings": ["super_admin"],
+};
+
+/** Longest-prefix match, so /admin/orders/123 inherits /admin/orders. */
+export function rolesForAdminPath(pathname: string): UserRole[] {
+  const match = Object.keys(ADMIN_MODULE_ROLES)
+    .filter(route => pathname === route || pathname.startsWith(route + "/"))
+    .sort((a, b) => b.length - a.length)[0];
+  return match ? ADMIN_MODULE_ROLES[match] : STAFF_ROLES;
+}
+
+/** Routes that require any signed-in user. */
+export const PROTECTED_PREFIXES = ["/account"];
+
+/** Routes only reachable while signed out. */
+export const GUEST_ONLY_PATHS = ["/login", "/register", "/forgot-password"];
+
+export const requiresAuth = (pathname: string) =>
+  PROTECTED_PREFIXES.some(p => pathname === p || pathname.startsWith(p + "/"));
+
+export const isAdminPath = (pathname: string) =>
+  pathname === "/admin" || pathname.startsWith("/admin/");
+
+export const isGuestOnly = (pathname: string) => GUEST_ONLY_PATHS.includes(pathname);

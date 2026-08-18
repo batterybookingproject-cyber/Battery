@@ -56,6 +56,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       audit_logs: {
         Row: {
@@ -91,6 +92,7 @@ export type Database = {
           ip_address?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       banners: {
         Row: {
@@ -138,6 +140,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       brands: {
         Row: {
@@ -173,6 +176,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       cart_items: {
         Row: {
@@ -202,6 +206,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       carts: {
         Row: {
@@ -231,6 +236,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       categories: {
         Row: {
@@ -275,6 +281,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       cms_pages: {
         Row: {
@@ -313,6 +320,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       coupon_restrictions: {
         Row: {
@@ -333,6 +341,7 @@ export type Database = {
           product_id?: string | null;
           category_id?: string | null;
         };
+        Relationships: [];
       };
       coupons: {
         Row: {
@@ -389,6 +398,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       cross_references: {
         Row: {
@@ -412,6 +422,7 @@ export type Database = {
           reference_part_number?: string;
           created_at?: string;
         };
+        Relationships: [];
       };
       enquiries: {
         Row: {
@@ -450,6 +461,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       faqs: {
         Row: {
@@ -479,6 +491,7 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       inventory_movements: {
         Row: {
@@ -511,6 +524,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       newsletter_subscribers: {
         Row: {
@@ -534,6 +548,7 @@ export type Database = {
           subscribed_at?: string;
           unsubscribed_at?: string | null;
         };
+        Relationships: [];
       };
       order_items: {
         Row: {
@@ -584,6 +599,7 @@ export type Database = {
           warranty_months?: number;
           created_at?: string;
         };
+        Relationships: [];
       };
       order_status_history: {
         Row: {
@@ -613,6 +629,7 @@ export type Database = {
           changed_by?: string | null;
           changed_at?: string;
         };
+        Relationships: [];
       };
       orders: {
         Row: {
@@ -687,6 +704,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       payments: {
         Row: {
@@ -728,6 +746,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       product_documents: {
         Row: {
@@ -754,6 +773,7 @@ export type Database = {
           file_type?: Database["public"]["Enums"]["document_type"];
           created_at?: string;
         };
+        Relationships: [];
       };
       product_fitment: {
         Row: {
@@ -774,6 +794,7 @@ export type Database = {
           notes?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       product_images: {
         Row: {
@@ -803,6 +824,7 @@ export type Database = {
           is_primary?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       product_specifications: {
         Row: {
@@ -832,6 +854,7 @@ export type Database = {
           display_order?: number;
           is_filterable?: boolean;
         };
+        Relationships: [];
       };
       product_variants: {
         Row: {
@@ -876,6 +899,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       products: {
         Row: {
@@ -963,6 +987,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -998,6 +1023,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       refunds: {
         Row: {
@@ -1036,6 +1062,7 @@ export type Database = {
           processed_at?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       returns: {
         Row: {
@@ -1077,6 +1104,7 @@ export type Database = {
           requested_at?: string;
           resolved_at?: string | null;
         };
+        Relationships: [];
       };
       reviews: {
         Row: {
@@ -1121,6 +1149,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       shipments: {
         Row: {
@@ -1153,6 +1182,7 @@ export type Database = {
           delivered_at?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       shipping_rates: {
         Row: {
@@ -1197,6 +1227,7 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       shipping_zones: {
         Row: {
@@ -1229,6 +1260,7 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
         };
+        Relationships: [];
       };
       stock_notifications: {
         Row: {
@@ -1255,6 +1287,7 @@ export type Database = {
           notified_at?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       store_settings: {
         Row: {
@@ -1275,6 +1308,7 @@ export type Database = {
           updated_by?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
       };
       tax_classes: {
         Row: {
@@ -1301,6 +1335,7 @@ export type Database = {
           is_inclusive?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       vehicles: {
         Row: {
@@ -1336,6 +1371,7 @@ export type Database = {
           fitment_group?: string;
           created_at?: string;
         };
+        Relationships: [];
       };
       warranty_registrations: {
         Row: {
@@ -1362,6 +1398,7 @@ export type Database = {
           registered_at?: string;
           expires_at?: string;
         };
+        Relationships: [];
       };
       wishlists: {
         Row: {
@@ -1382,6 +1419,7 @@ export type Database = {
           product_id?: string;
           added_at?: string;
         };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

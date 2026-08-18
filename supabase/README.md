@@ -98,3 +98,58 @@ supabase gen types typescript --linked > src/types/database.ts
 | `banners` | yes | homepage and category banners (8 MB) |
 | `documents` | yes | datasheets and manuals (20 MB, PDF only) |
 | `invoices` | **no** | order invoices, stored under `<user_id>/`, signed URLs only |
+
+---
+
+# Stage 3 — Authentication
+
+## Supabase dashboard setup
+
+**Authentication → URL Configuration**
+
+- Site URL: `http://localhost:3000` (your production domain when you deploy)
+- Redirect URLs — add both:
+  - `http://localhost:3000/auth/callback`
+  - `http://localhost:3000/auth/confirm`
+
+**Authentication → Providers**
+
+- *Email* — enabled by default. Turn on "Confirm email" so `signUp` sends a
+  verification link.
+- *Google* — enable it, then paste the Client ID and Secret from the Google
+  Cloud console. Google's own "Authorized redirect URI" must be
+  `https://<your-ref>.supabase.co/auth/v1/callback` (Supabase's URL, not the
+  app's).
+
+## How the flows are wired
+
+| Flow | Entry | Return leg |
+|---|---|---|
+| Email + password sign in | `/login` | none — session set directly |
+| Register | `/register` | `/auth/confirm?next=/account` |
+| Magic link | "Email me a sign-in link instead" on `/login` | `/auth/confirm?next=/account` |
+| Google OAuth | "Continue with Google" | `/auth/callback?next=…` |
+| Password reset | `/forgot-password` → `/reset-password` | `/auth/confirm?next=/reset-password` |
+| Sign out | account sidebar | redirects to `/` |
+
+## Route guards
+
+`src/middleware.ts` refreshes the session on every request, then:
+
+- `/account/**` → signed-in users only; guests are redirected to
+  `/login?next=<path>` and returned there afterwards.
+- `/admin/**` → role-checked per module against `src/lib/auth/roles.ts`, which
+  mirrors the SQL policies. A signed-in customer lands on `/account?error=forbidden`.
+- `/login`, `/register`, `/forgot-password` → redirect to `/account` when
+  already signed in. `/reset-password` is deliberately **not** in that list; it
+  needs the recovery session to be active.
+
+The database is still the real authorisation boundary — RLS blocks the data
+even if a page is reached. The middleware only decides where people get sent.
+
+## Before Supabase is configured
+
+If `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing,
+the middleware returns immediately and every auth action reports that accounts
+are not connected yet. The storefront keeps working exactly as before — this is
+the state the app ships in until you apply the migrations.
