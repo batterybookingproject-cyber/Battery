@@ -1,34 +1,84 @@
 import Link from "next/link";
-import { Icon, Eyebrow, Breadcrumb, BatteryVisual, ProductCard } from "@/components/ui";
+import { Eyebrow, Breadcrumb, BatteryVisual, ProductCard } from "@/components/ui";
 import { VehicleFinder } from "@/components/vehicle-finder";
-import { SortSelect } from "@/components/sort-select";
+import { CatalogToolbar, CatalogFilters, type FilterState } from "@/components/catalog-filters";
 import { collectionCategories } from "@/data/fitment";
-import { getCatalogProducts, getFinderData } from "@/lib/catalog/queries";
+import { getCatalogProducts, getCapacityFacets, getFinderData, type CatalogSort } from "@/lib/catalog/queries";
 
 /**
- * Catalogue listing. A server component now — products and fitment data are
+ * Catalogue listing. A server component: products, facets and fitment data are
  * read here and handed to the client parts as props.
+ *
+ * Filters arrive as search params so every filtered view has a shareable URL.
  */
-export async function CatalogPage({ section, slug }: { section: string; slug?: string }) {
-  const title = section === "deals" ? "Battery deals, on now" : section === "brands" ? "Brands we trust" : section === "new-arrivals" ? "New arrivals" : slug ? slug.replace(/-/g, " ") : "All batteries";
-  const copy = section === "deals" ? "Clear prices on genuine batteries, including exchange offers." : section === "brands" ? "Manufacturer-backed power for every car, ride and home." : "Find a reliable battery for every everyday power need.";
-  const fitCategory = section === "collections" && slug ? collectionCategories[slug] : undefined;
+export async function CatalogPage({
+  section, slug, filters = {},
+}: { section: string; slug?: string; filters?: FilterState }) {
+  const title = section === "deals" ? "Battery deals, on now"
+    : section === "brands" ? "Brands we trust"
+    : section === "new-arrivals" ? "New arrivals"
+    : section === "search" ? (filters.q ? `Results for “${filters.q}”` : "Search batteries")
+    : slug ? slug.replace(/-/g, " ") : "All batteries";
 
-  const [products, finder] = await Promise.all([
-    getCatalogProducts({ categorySlug: section === "collections" ? slug : undefined }),
+  const copy = section === "deals" ? "Clear prices on genuine batteries, including exchange offers."
+    : section === "brands" ? "Manufacturer-backed power for every car, ride and home."
+    : "Find a reliable battery for every everyday power need.";
+
+  const fitCategory = section === "collections" && slug ? collectionCategories[slug] : undefined;
+  const categorySlug = section === "collections" ? slug : undefined;
+  const brandSlug = section === "brands" ? slug : undefined;
+
+  // The URL this page's own forms submit back to.
+  const action = section === "collections" && slug ? `/collections/${slug}`
+    : section === "brands" && slug ? `/brands/${slug}`
+    : `/${section}`;
+
+  const [products, capacities, finder] = await Promise.all([
+    getCatalogProducts({
+      categorySlug,
+      brandSlug,
+      query: filters.q,
+      capacity: filters.capacity,
+      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+      inStockOnly: filters.inStock === "1",
+      sort: (filters.sort as CatalogSort) ?? "featured",
+    }),
+    getCapacityFacets(categorySlug),
     getFinderData(),
   ]);
+
   const fitConfig = fitCategory ? finder.categories[fitCategory] : undefined;
 
   const browse = <>
     {fitConfig && <div className="fitment-or"><span>or browse the full range</span></div>}
-    <div className="catalog-toolbar"><button><Icon name="filter" size={15}/> Filters</button><span><b>{products.length} products</b> ready for Bengaluru</span><SortSelect/></div>
-    <div className="catalog-layout"><aside><b>Filter by</b>{["Battery type", "Brand", "Capacity", "Price"].map((item, i) => <details key={item} open={i === 0}><summary>{item}<Icon name="plus" size={14}/></summary>{i === 0 && <div><label><input type="checkbox"/> Car battery</label><label><input type="checkbox"/> Inverter battery</label><label><input type="checkbox"/> Two-wheeler battery</label><label><input type="checkbox"/> Solar battery</label></div>}</details>)}</aside><div className="battery-product-grid catalog-products">{products.map(product => <ProductCard key={product.name} product={product}/>)}</div></div>
+    <CatalogToolbar action={action} count={products.length} state={filters}/>
+    <div className="catalog-layout">
+      <CatalogFilters action={action} capacities={capacities} state={filters}/>
+      {products.length === 0 ? (
+        <div className="account-empty">
+          <span>⌁</span>
+          <h2>Nothing matches those filters</h2>
+          <p>Try a wider price range, or clear the filters to see the full range.</p>
+          <Link className="button button-dark" href={action}>Clear filters</Link>
+        </div>
+      ) : (
+        <div className="battery-product-grid catalog-products">
+          {products.map(product => <ProductCard key={product.slug} product={product}/>)}
+        </div>
+      )}
+    </div>
   </>;
 
   return <main className="page-wrap">
     <Breadcrumb items={[section === "collections" ? "Shop" : section, title]}/>
-    <section className="catalog-hero"><div><Eyebrow>{section === "deals" ? "LIMITED TIME OFFERS" : "BATTERY CATALOGUE"}</Eyebrow><h1>{title}</h1><p>{copy}</p></div><BatteryVisual tone={section === "deals" ? "orange" : "olive"} compact/></section>
+    <section className="catalog-hero">
+      <div>
+        <Eyebrow>{section === "deals" ? "LIMITED TIME OFFERS" : "BATTERY CATALOGUE"}</Eyebrow>
+        <h1>{title}</h1><p>{copy}</p>
+      </div>
+      <BatteryVisual tone={section === "deals" ? "orange" : "olive"} compact/>
+    </section>
     {section === "brands" && !slug
       ? <div className="brand-directory">{["Amaron", "Exide", "Luminous", "SF Sonic", "Bosch", "Livguard", "Okaya", "Varta"].map((brand, i) => <Link href={`/brands/${brand.toLowerCase()}`} className={`brand-tile tile-${i % 5}`} key={brand}><span>{brand[0]}</span><b>{brand}</b><i>↗</i></Link>)}</div>
       : fitCategory && fitConfig

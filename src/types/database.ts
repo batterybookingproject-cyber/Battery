@@ -248,6 +248,7 @@ export type Database = {
           abandoned_email_sent_at: string | null;
           created_at: string;
           updated_at: string;
+          exchange_old_battery: boolean;
         };
         Insert: {
           id?: string;
@@ -257,6 +258,7 @@ export type Database = {
           abandoned_email_sent_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          exchange_old_battery?: boolean;
         };
         Update: {
           id?: string;
@@ -266,6 +268,7 @@ export type Database = {
           abandoned_email_sent_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          exchange_old_battery?: boolean;
         };
         Relationships: [
           {
@@ -885,6 +888,7 @@ export type Database = {
           placed_at: string | null;
           created_at: string;
           updated_at: string;
+          exchange_old_battery: boolean;
         };
         Insert: {
           id?: string;
@@ -909,6 +913,7 @@ export type Database = {
           placed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          exchange_old_battery?: boolean;
         };
         Update: {
           id?: string;
@@ -933,6 +938,7 @@ export type Database = {
           placed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          exchange_old_battery?: boolean;
         };
         Relationships: [
           {

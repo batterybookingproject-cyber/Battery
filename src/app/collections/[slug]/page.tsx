@@ -17,7 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  return <StoreShell><CatalogPage section="collections" slug={slug} /></StoreShell>;
+export default async function Page({
+  params, searchParams,
+}: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; capacity?: string; minPrice?: string; maxPrice?: string; inStock?: string; sort?: string }> }) {
+  const [{ slug }, filters] = await Promise.all([params, searchParams]);
+  return <StoreShell><CatalogPage section="collections" slug={slug} filters={filters} /></StoreShell>;
 }

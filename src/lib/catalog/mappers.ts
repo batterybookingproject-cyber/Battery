@@ -13,6 +13,8 @@ export type SpecRow = { spec_key: string; spec_value: string; spec_unit: string 
 
 export type ProductRow = {
   slug: string;
+  core_charge?: number | null;
+  product_variants?: { stock_quantity: number; low_stock_threshold: number }[];
   title: string;
   price: number;
   compare_at_price: number | null;
@@ -52,9 +54,25 @@ export function discountLabel(price: number, mrp: number | null): string {
   return `${Math.round((1 - price / mrp) * 100)}% off`;
 }
 
+/** Stock wording shown on cards and the product page. */
+export function stockLabel(stock: number, threshold = 5): string {
+  if (stock <= 0) return "Sold out";
+  return stock <= threshold ? "Low stock" : "In stock";
+}
+
 export function toProduct(row: ProductRow): Product {
   const warranty = `${row.warranty_months} months`;
+  const coreCharge = Number(row.core_charge ?? 0);
+  const stock = (row.product_variants ?? []).reduce((n, v) => n + v.stock_quantity, 0);
+  const threshold = row.product_variants?.[0]?.low_stock_threshold ?? 5;
   return {
+    slug: row.slug,
+    coreCharge,
+    // Indian battery retail quotes both: headline assumes the old battery
+    // comes back, the higher figure is when it does not.
+    priceWithoutExchange: inr(row.price + coreCharge),
+    stock,
+    stockLabel: stockLabel(stock, threshold),
     name: row.title,
     category: categoryLabel(row.categories?.name),
     price: inr(row.price),

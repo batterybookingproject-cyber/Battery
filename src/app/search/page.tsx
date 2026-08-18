@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/search" },
 };
 
-export default function Page() {
-  return <StoreShell><CatalogPage section="search" /></StoreShell>;
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string; capacity?: string; minPrice?: string; maxPrice?: string; inStock?: string; sort?: string }> }) {
+  const filters = await searchParams;
+  return <StoreShell><CatalogPage section="search" filters={filters} /></StoreShell>;
 }

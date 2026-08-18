@@ -43,6 +43,31 @@ export function SectionTitle({ eyebrow, title, link }: { eyebrow: string; title:
 
 export function InfoCard({ icon, title, text }: { icon: string; title: string; text: string }) { return <article><span><Icon name={icon}/></span><h3>{title}</h3><p>{text}</p></article>; }
 
-export function ProductCard({ product }: { product: Product }) { return <article className="battery-product"><div className={`battery-product-art ${product.tone}`}>{product.tag && <span>{product.tag}</span>}<button aria-label="Save product"><Icon name="heart" size={16}/></button><BatteryVisual tone={product.tone} compact/></div><div className="battery-product-copy"><small>{product.category}</small><h3>{product.name}</h3><p>{product.spec}<i/> {product.feature}</p><div><strong>{product.price}</strong><del>{product.oldPrice}</del><b>{product.discount}</b></div><Link href={`/products/${product.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>View details <Icon name="arrow" size={15}/></Link></div></article>; }
+export function ProductCard({ product }: { product: Product }) {
+  const soldOut = product.stock <= 0;
+  return <article className="battery-product">
+    <div className={`battery-product-art ${product.tone}`}>
+      {product.tag && <span>{product.tag}</span>}
+      <button aria-label="Save product"><Icon name="heart" size={16}/></button>
+      <BatteryVisual tone={product.tone} compact/>
+      {soldOut && <em className="stock-flag stock-out">Sold out</em>}
+      {!soldOut && product.stockLabel === "Low stock" && <em className="stock-flag stock-low">Low stock</em>}
+    </div>
+    <div className="battery-product-copy">
+      <small>{product.category}</small>
+      <h3>{product.name}</h3>
+      <p>{product.spec}<i/> {product.feature}</p>
+      <div><strong>{product.price}</strong><del>{product.oldPrice}</del><b>{product.discount}</b></div>
+      {/* Indian battery retail quotes both figures side by side. */}
+      {product.coreCharge > 0 && (
+        <ul className="exchange-prices">
+          <li><span>With old battery</span><b>{product.price}</b></li>
+          <li><span>Without old battery</span><b>{product.priceWithoutExchange}</b></li>
+        </ul>
+      )}
+      <Link href={`/products/${product.slug}`}>View details <Icon name="arrow" size={15}/></Link>
+    </div>
+  </article>;
+}
 
 export function Breadcrumb({ items }: { items: string[] }) { return <div className="breadcrumb"><Link href="/">Home</Link>{items.map(item => <span key={item}><i>/</i>{item}</span>)}</div>; }
