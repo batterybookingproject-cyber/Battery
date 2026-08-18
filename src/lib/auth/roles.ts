@@ -25,13 +25,25 @@ export const isStaff = (role: UserRole | null | undefined) =>
  */
 export const ADMIN_MODULE_ROLES: Record<string, UserRole[]> = {
   "/admin": STAFF_ROLES,
+  // Orders and returns: order processors plus support (read) and management.
   "/admin/orders": ORDER_ROLES.concat("support"),
+  "/admin/returns": ORDER_ROLES.concat("support"),
+  // Catalogue-shaped modules.
   "/admin/products": CATALOGUE_ROLES,
   "/admin/inventory": CATALOGUE_ROLES,
   "/admin/fitment": CATALOGUE_ROLES,
   "/admin/content": CATALOGUE_ROLES,
+  // Customer-facing support work.
   "/admin/customers": STAFF_ROLES,
+  "/admin/reviews": ["support", "manager", "super_admin"],
+  "/admin/enquiries": ["support", "manager", "super_admin"],
+  "/admin/subscribers": ["support", "manager", "super_admin"],
+  // Commercial and financial.
+  "/admin/coupons": ADMIN_ROLES,
   "/admin/reports": ADMIN_ROLES,
+  "/admin/audit-log": ADMIN_ROLES,
+  // Super admin only.
+  "/admin/staff": ["super_admin"],
   "/admin/settings": ["super_admin"],
 };
 

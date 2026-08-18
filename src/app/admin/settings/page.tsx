@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { StoreShell } from "@/components/store-shell";
-import { AdminPage } from "@/components/pages";
+import { AdminPending } from "@/components/admin/modules";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description: "Store configuration.",
+  description: "Voltloop back office.",
   robots: { index: false, follow: false },
 };
 
 export default function Page() {
-  return <StoreShell admin><AdminPage page="settings" /></StoreShell>;
+  return <AdminPending title="Settings" note="Store settings live in the store_settings table, readable by staff and writable by a super admin. The form is still to be built."/>;
 }

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { StoreShell } from "@/components/store-shell";
-import { AdminPage } from "@/components/pages";
+import { AdminPending } from "@/components/admin/modules";
 
 export const metadata: Metadata = {
   title: "Reports",
-  description: "Sales and performance reports.",
+  description: "Voltloop back office.",
   robots: { index: false, follow: false },
 };
 
 export default function Page() {
-  return <StoreShell admin><AdminPage page="reports" /></StoreShell>;
+  return <AdminPending title="Reports" note="The overview carries live revenue, order and top-product figures. Exportable period reports are still to be built."/>;
 }

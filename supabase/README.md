@@ -280,3 +280,77 @@ and no gateway involvement. Turn it off by passing `codEnabled={false}` to
 Without Razorpay keys the checkout button reports that online payment is not
 connected. Without Supabase the cart is empty and checkout says accounts are
 not connected. The storefront keeps working either way.
+
+---
+
+# Stage 6 — Admin panel
+
+17 routes under `/admin`, reading live data and writing through RLS.
+
+## Module status
+
+| Module | State |
+|---|---|
+| Overview | **Live** — revenue today/month, order count, AOV, 12-day revenue chart, low stock, recent orders, top products |
+| Orders | **Live** — filter by status, search by number or email |
+| Order detail | **Live** — line items, totals, status history, progress status, record dispatch, payment record |
+| Catalogue | **Live** — search, status filter, publish / unpublish |
+| Inventory | **Live** — stock on hand, threshold warnings, manual adjustment with reason, movement log |
+| Customers | **Live** — directory with order count and lifetime value |
+| Coupons | **Live** (read-only listing) |
+| Returns | **Live** (read-only listing) |
+| Reviews | **Live** — approve / reject |
+| Enquiries | **Live** — status workflow |
+| Subscribers | **Live** (read-only listing) |
+| Staff | **Live** (read-only listing) |
+| Audit log | **Live** — append-only trail |
+| Fitment | Pending — data is seeded and powers the storefront finder; the CSV editor is not built |
+| Content | Pending — tables and policies exist; the editing surface is not built |
+| Reports | Pending — the overview carries live figures; exportable period reports are not built |
+| Settings | Pending — `store_settings` exists; the form is not built |
+
+## How authorisation works here
+
+Admin queries use the **ordinary cookie client, not the service role**. That is
+deliberate: RLS then enforces the section 12.2 role matrix for free, so a
+support user querying products gets exactly what support may see. The role
+checks in `src/lib/admin/actions.ts` exist to produce a clear error message,
+not to provide the security.
+
+The sidebar is filtered through `rolesForAdminPath`, the same table the
+middleware guards with, so the panel never offers a door that will be shut in
+your face.
+
+The one place the service role is used is `recordAudit` — `audit_logs` has no
+INSERT policy for anyone.
+
+### Module access
+
+| Module | Roles |
+|---|---|
+| Overview, Customers | any staff |
+| Orders, Returns | order processor, support, manager, super admin |
+| Catalogue, Inventory, Fitment, Content | catalogue editor, manager, super admin |
+| Reviews, Enquiries, Subscribers | support, manager, super admin |
+| Coupons, Reports, Audit log | manager, super admin |
+| Staff, Settings | super admin only |
+
+## Audit trail
+
+Every admin mutation writes an `audit_logs` row: order status changes,
+dispatch, product publish/unpublish, stock adjustments, review moderation and
+enquiry updates. The table has no UPDATE or DELETE policy, so the trail cannot
+be rewritten through the API — verified in the test suite, including that a
+super admin cannot tamper with it.
+
+`recordAudit` never throws: a failed audit write must not roll back the
+operation it was describing, but it is logged loudly so the gap is visible.
+
+## Getting in
+
+Sign up through `/register`, then promote yourself in the SQL editor — the
+schema deliberately blocks self-promotion:
+
+```sql
+update public.profiles set role = 'super_admin' where id = '<your-user-id>';
+```

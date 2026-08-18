@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { StoreShell } from "@/components/store-shell";
-import { AdminPage } from "@/components/pages";
+import { AdminProducts } from "@/components/admin/modules";
 
 export const metadata: Metadata = {
   title: "Catalogue",
-  description: "Manage the product catalogue.",
+  description: "Voltloop back office.",
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <StoreShell admin><AdminPage page="products" /></StoreShell>;
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const { q, status } = await searchParams;
+  return <AdminProducts query={q} status={status}/>;
 }

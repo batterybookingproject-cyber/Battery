@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { StoreShell } from "@/components/store-shell";
-import { AdminPage } from "@/components/pages";
+import { AdminPending } from "@/components/admin/modules";
 
 export const metadata: Metadata = {
   title: "Fitment",
-  description: "Vehicle fitment mapping.",
+  description: "Voltloop back office.",
   robots: { index: false, follow: false },
 };
 
 export default function Page() {
-  return <StoreShell admin><AdminPage page="fitment" /></StoreShell>;
+  return <AdminPending title="Fitment" note="Vehicle master data and product compatibility are seeded and already power the storefront finder. The bulk CSV editor for maintaining them is still to be built."/>;
 }
