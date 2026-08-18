@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon, Eyebrow, Breadcrumb, BatteryVisual, ProductCard } from "@/components/ui";
-import { products, type Product } from "@/data/catalog";
+import type { Product } from "@/data/catalog";
 
 export function ProductDetail({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);

@@ -930,6 +930,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           search_vector: unknown | null;
+          tone: Database["public"]["Enums"]["product_tone"];
+          badge: string | null;
         };
         Insert: {
           id?: string;
@@ -958,6 +960,8 @@ export type Database = {
           published_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          tone?: Database["public"]["Enums"]["product_tone"];
+          badge?: string | null;
         };
         Update: {
           id?: string;
@@ -986,6 +990,8 @@ export type Database = {
           published_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          tone?: Database["public"]["Enums"]["product_tone"];
+          badge?: string | null;
         };
         Relationships: [];
       };
@@ -1443,6 +1449,7 @@ export type Database = {
       payment_method: "upi" | "card" | "netbanking" | "wallet" | "emi" | "cod";
       payment_status: "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
       product_status: "draft" | "active" | "archived";
+      product_tone: "olive" | "blue" | "orange" | "violet" | "teal" | "yellow";
       refund_status: "pending" | "processing" | "completed" | "failed";
       return_status: "requested" | "approved" | "rejected" | "received" | "refunded";
       review_status: "pending" | "approved" | "rejected";

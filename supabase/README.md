@@ -153,3 +153,46 @@ If `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing,
 the middleware returns immediately and every auth action reports that accounts
 are not connected yet. The storefront keeps working exactly as before — this is
 the state the app ships in until you apply the migrations.
+
+---
+
+# Stage 4 — Catalogue on live data
+
+The storefront now reads products, categories, brands, specifications and
+fitment from Supabase instead of the arrays in `src/data/`.
+
+## Where the data comes from
+
+| Surface | Query |
+|---|---|
+| Home "Batteries people rely on" | `getFeaturedProducts(4)` — badged products first |
+| `/products`, `/deals`, `/search`, `/brands/*` | `getCatalogProducts()` |
+| `/collections/[slug]` | `getCatalogProducts({ categorySlug })` |
+| `/products/[slug]` | `getProductBySlug()`; unknown slugs now 404 |
+| Battery finder (both places) | `getFinderData()` — vehicles, batteries, group specs |
+| `sitemap.xml` | `getProductSlugs()` |
+
+`src/lib/catalog/mappers.ts` holds the row → view-model translation as pure
+functions, with no Supabase import, so it can be tested directly against rows
+pulled out of Postgres. `src/lib/catalog/queries.ts` does the fetching.
+
+## Fallback behaviour
+
+Reads fall back to the bundled sample data **only when Supabase is
+unconfigured**. A query that fails against a *configured* project throws
+rather than falling back — quietly serving stale prices from a sample file is
+worse than an error page.
+
+## Migration 0011
+
+Adds `products.tone` (card artwork colour) and `products.badge` (the "Best
+seller" / "Top rated" ribbon). These are merchandising decisions that belong to
+whoever curates the catalogue, so they are columns rather than something the UI
+invents. Apply it along with the others, then re-run `seed.sql`.
+
+## Component shape
+
+`CatalogPage` and `FinderPage` are server components that fetch and pass data
+down. `VehicleFinder` takes `categories`, `batteries` and `groupSpec` as props
+instead of importing them. The sort dropdown moved into its own small client
+component (`SortSelect`) so the catalogue page itself can still prerender.

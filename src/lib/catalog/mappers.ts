@@ -1,0 +1,138 @@
+import type { Product } from "@/data/catalog";
+import type { FitMake, FitBattery } from "@/data/fitment";
+import { inr } from "@/lib/format";
+
+/**
+ * Pure row -> view-model translation.
+ *
+ * Kept free of any Supabase import so it can be exercised directly against
+ * rows pulled straight out of Postgres.
+ */
+
+export type SpecRow = { spec_key: string; spec_value: string; spec_unit: string | null };
+
+export type ProductRow = {
+  slug: string;
+  title: string;
+  price: number;
+  compare_at_price: number | null;
+  warranty_months: number;
+  tone: string;
+  badge: string | null;
+  short_description: string | null;
+  brands: { name: string } | null;
+  categories: { name: string } | null;
+  product_specifications: SpecRow[];
+};
+
+export type VehicleRow = {
+  vehicle_type: string;
+  make: string;
+  model: string;
+  variant: string | null;
+  year_from: number | null;
+  year_to: number | null;
+  fitment_group: string;
+};
+
+/** "Car Batteries" -> "Car battery", matching how cards label a product. */
+export function categoryLabel(name: string | null | undefined): string {
+  if (!name) return "Battery";
+  return name.replace(/\bBatteries\b/, "battery").replace(/\bBattery\b/, "battery");
+}
+
+export function specValue(specs: SpecRow[], key: string): string | null {
+  const hit = specs.find(s => s.spec_key === key);
+  if (!hit) return null;
+  return hit.spec_unit ? `${hit.spec_value} ${hit.spec_unit}` : hit.spec_value;
+}
+
+export function discountLabel(price: number, mrp: number | null): string {
+  if (!mrp || mrp <= price) return "";
+  return `${Math.round((1 - price / mrp) * 100)}% off`;
+}
+
+export function toProduct(row: ProductRow): Product {
+  const warranty = `${row.warranty_months} months`;
+  return {
+    name: row.title,
+    category: categoryLabel(row.categories?.name),
+    price: inr(row.price),
+    oldPrice: inr(row.compare_at_price ?? row.price),
+    discount: discountLabel(row.price, row.compare_at_price),
+    spec: specValue(row.product_specifications, "Capacity") ?? "",
+    feature: `${row.warranty_months} months warranty`,
+    warranty,
+    tone: row.tone,
+    ...(row.badge ? { tag: row.badge } : {}),
+  };
+}
+
+export function toFitBattery(row: ProductRow): FitBattery {
+  return {
+    name: row.title,
+    brand: row.brands?.name ?? "",
+    group: specValue(row.product_specifications, "Fitment group") ?? "",
+    price: row.price,
+    mrp: row.compare_at_price ?? row.price,
+    warranty: `${row.warranty_months} months`,
+    tone: row.tone,
+    ...(row.badge ? { tag: row.badge } : {}),
+  };
+}
+
+/** Which finder category a vehicle row belongs to. */
+export const VEHICLE_TYPE_TO_CATEGORY: Record<string, string> = {
+  car: "Car",
+  two_wheeler: "Two-wheeler",
+  inverter: "Inverter",
+  solar: "Solar",
+};
+
+/**
+ * Collapse flat vehicle rows into the make -> models shape the finder renders.
+ * Insertion order is preserved so brands and models appear as seeded.
+ */
+export function toFitMakes(rows: VehicleRow[]): FitMake[] {
+  const makes = new Map<string, FitMake>();
+  for (const row of rows) {
+    let make = makes.get(row.make);
+    if (!make) {
+      make = { name: row.make, models: [] };
+      makes.set(row.make, make);
+    }
+    make.models.push({
+      name: row.model,
+      fuel: row.variant ?? "",
+      years: row.year_from && row.year_to ? `${row.year_from}–${row.year_to}` : "",
+      group: row.fitment_group,
+    });
+  }
+  return [...makes.values()];
+}
+
+/** Group vehicle rows by finder category, then by make. */
+export function toMakesByCategory(rows: VehicleRow[]): Record<string, FitMake[]> {
+  const byCategory: Record<string, VehicleRow[]> = {};
+  for (const row of rows) {
+    const category = VEHICLE_TYPE_TO_CATEGORY[row.vehicle_type];
+    if (!category) continue;
+    (byCategory[category] ||= []).push(row);
+  }
+  return Object.fromEntries(
+    Object.entries(byCategory).map(([category, list]) => [category, toFitMakes(list)]),
+  );
+}
+
+/**
+ * The fitment-group description shown on result cards, rebuilt from the
+ * products that carry each group.
+ */
+export function toGroupSpec(rows: ProductRow[]): Record<string, string> {
+  const spec: Record<string, string> = {};
+  for (const row of rows) {
+    const group = specValue(row.product_specifications, "Fitment group");
+    if (group && row.short_description && !spec[group]) spec[group] = row.short_description;
+  }
+  return spec;
+}

@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon, Eyebrow, BatteryVisual } from "@/components/ui";
-import { fitBatteries, finderCategories, groupSpec, type FitModel } from "@/data/fitment";
+import type { FinderCategory, FitBattery, FitModel } from "@/data/fitment";
 import { inr, initials, modelKeyOf, groupKind, slugify } from "@/lib/format";
 
-export function VehicleFinder({ lockedCategory = "", children }: { lockedCategory?: string; children?: ReactNode }) {
+export type FinderProps = {
+  categories: Record<string, FinderCategory>;
+  batteries: FitBattery[];
+  groupSpec: Record<string, string>;
+  lockedCategory?: string;
+  children?: ReactNode;
+};
+
+export function VehicleFinder({ categories: finderCategories, batteries: fitBatteries, groupSpec, lockedCategory = "", children }: FinderProps) {
   const [category, setCategory] = useState(lockedCategory);
   const [makeName, setMakeName] = useState("");
   const [modelKey, setModelKey] = useState("");

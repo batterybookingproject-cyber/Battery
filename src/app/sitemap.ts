@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
-import { products } from "@/data/catalog";
+import { getProductSlugs } from "@/lib/catalog/queries";
 import { collectionCategories } from "@/data/fitment";
-import { slugify } from "@/lib/format";
 
 const staticPaths = [
   "", "products", "brands", "deals", "new-arrivals", "battery-finder", "compare",
@@ -10,8 +9,9 @@ const staticPaths = [
   "terms-conditions", "privacy-policy", "faq", "blog",
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+  const productSlugs = await getProductSlugs();
   return [
     ...staticPaths.map(path => ({
       url: `${siteUrl}/${path}`,
@@ -25,8 +25,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.9,
     })),
-    ...products.map(product => ({
-      url: `${siteUrl}/products/${slugify(product.name)}`,
+    ...productSlugs.map(slug => ({
+      url: `${siteUrl}/products/${slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
