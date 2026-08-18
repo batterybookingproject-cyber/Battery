@@ -144,7 +144,10 @@ export async function AdminOrderDetail({ orderNumber }: { orderNumber: string })
 export async function AdminProducts({ query, status }: { query?: string; status?: string }) {
   const products = await getAdminProducts({ query, status });
 
-  return <AdminShell title="Catalogue">
+  return <AdminShell title="Catalogue" actions={<>
+    <Link className="button button-light" href="/admin/products/export">Export CSV</Link>
+    <Link className="button button-dark" href="/admin/products/new">Add product</Link>
+  </>}>
     <TableFilter action="/admin/products" placeholder="Title or SKU"
       statuses={["draft", "active", "archived"]} currentStatus={status} currentQuery={query}/>
 
@@ -158,7 +161,7 @@ export async function AdminProducts({ query, status }: { query?: string; status?
             const stock = product.product_variants.reduce((n, v) => n + v.stock_quantity, 0);
             return (
               <div className="data-row" key={product.id}>
-                <span><Link href={`/products/${product.slug}`}>{product.title}</Link><br/><small>{product.sku}</small></span>
+                <span><Link href={`/admin/products/${product.id}`}>{product.title}</Link><br/><small>{product.sku}</small></span>
                 <span>{product.brands?.name ?? "—"}</span>
                 <span>{money(product.price)}</span>
                 <span>{stock}</span>

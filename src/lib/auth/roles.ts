@@ -33,6 +33,11 @@ export const ADMIN_MODULE_ROLES: Record<string, UserRole[]> = {
   "/admin/inventory": CATALOGUE_ROLES,
   "/admin/fitment": CATALOGUE_ROLES,
   "/admin/content": CATALOGUE_ROLES,
+  "/admin/categories": CATALOGUE_ROLES,
+  "/admin/brands": CATALOGUE_ROLES,
+  // Money-shaped configuration is manager and above.
+  "/admin/shipping": ADMIN_ROLES,
+  "/admin/tax": ADMIN_ROLES,
   // Customer-facing support work.
   "/admin/customers": STAFF_ROLES,
   "/admin/reviews": ["support", "manager", "super_admin"],

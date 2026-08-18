@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminPending } from "@/components/admin/modules";
+import { AdminContent } from "@/components/admin/catalog-modules";
 
 export const metadata: Metadata = {
   title: "Content",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminPending title="Content" note="Banners, CMS pages and FAQs have tables and RLS policies. The editing surface is still to be built."/>;
+  return <AdminContent/>;
 }
