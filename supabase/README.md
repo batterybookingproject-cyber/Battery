@@ -354,3 +354,103 @@ schema deliberately blocks self-promotion:
 ```sql
 update public.profiles set role = 'super_admin' where id = '<your-user-id>';
 ```
+
+---
+
+# Stage 7 — Emails, reports and hardening
+
+## Transactional email (section 14)
+
+Resend over its REST API, no SDK. Every send is recorded in `email_log`, so a
+missing confirmation can be traced and staff can see what a customer was told.
+
+| Trigger | Recipient | Fires from |
+|---|---|---|
+| Order placed | customer + desk | `confirmPayment`, `placeCodOrder`, webhook `payment.captured` |
+| Payment failed | customer | webhook `payment.failed` |
+| Order shipped | customer | `addShipment` (courier and AWB included) |
+| Order delivered | customer | order status → delivered |
+| Order cancelled | customer | order status → cancelled |
+| Back in stock | subscribers | stock adjusted from 0 upwards |
+| New enquiry | desk | contact form |
+| Low stock digest | desk | `GET /api/cron/low-stock` |
+
+Account verification and password reset are sent by Supabase Auth, not here.
+
+**Sending never throws.** An order must not fail because the mail provider is
+having a bad day — failures are recorded in `email_log` and logged, and the
+transaction carries on. Without `RESEND_API_KEY` the send is skipped, logged as
+`skipped`, and printed to the console so it is obvious mail is not wired up.
+
+Templates are pure functions in `src/lib/email/templates.ts` with no provider
+import, so every message can be rendered and asserted on. All interpolated
+values are HTML-escaped.
+
+### Configuration
+
+```
+RESEND_API_KEY=re_xxxxxxxx
+EMAIL_FROM="Voltloop <orders@voltloop.in>"   # verified sender on your domain
+ADMIN_EMAIL=desk@voltloop.in                 # where alerts go
+CRON_SECRET=<random string>                  # protects the digest endpoint
+```
+
+Schedule the digest once a day:
+
+```
+GET https://<your-site>/api/cron/low-stock
+Authorization: Bearer <CRON_SECRET>
+```
+
+It fails closed — 503 when `CRON_SECRET` is unset, 403 on a wrong token.
+
+## Reports (section 7, module 24)
+
+`/admin/reports` with a period selector: revenue, order count, average order,
+GST collected, discounts given, revenue by day, and breakdowns by category,
+brand, product and coupon. `Export CSV` downloads the lot from
+`/admin/reports/export`, which re-checks the role rather than relying only on
+middleware. CSV is RFC 4180 quoted, so a product name containing a comma
+cannot shift columns.
+
+## Rate limiting (section 16)
+
+Counters live in Postgres, not process memory — serverless instances are
+short-lived and not shared, so an in-memory counter would reset constantly and
+be trivial to walk around.
+
+| Endpoint | Limit |
+|---|---|
+| Login and magic link | 8 per 5 minutes, per IP **and** email |
+| Registration | 5 per hour per IP |
+| Password reset | 5 per hour, per IP and email |
+| Checkout | 20 per 10 minutes |
+| Contact form | 5 per hour |
+
+Login and reset are bucketed per IP *and* email so one person mistyping a
+password cannot lock out everyone behind the same office NAT.
+
+**The limiter fails open.** If it is broken, sign-in should still work; the
+alternative is locking every customer out over an infrastructure problem.
+
+`prune_rate_limits()` clears windows older than a day — worth scheduling.
+
+## Security headers (section 16)
+
+Set in `next.config.ts` for every route: CSP, HSTS, `X-Content-Type-Options`,
+`X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`. The
+`X-Powered-By` header is removed.
+
+The CSP allowlist covers what the app actually uses: `checkout.razorpay.com`
+for the payment script and its iframe, `api.razorpay.com` for the API,
+Supabase over HTTPS and WebSocket, and Google Fonts. `'unsafe-inline'` is
+required on `style-src` (React sets inline styles) and on `script-src` (Next's
+bootstrap and the JSON-LD blocks).
+
+`/admin`, `/account`, `/cart` and `/checkout` are served
+`Cache-Control: private, no-store` so no proxy retains an authenticated page.
+
+## Contact form
+
+`/contact` now stores the enquiry and emails the desk. Anyone may insert under
+RLS; only staff may read the inbox.

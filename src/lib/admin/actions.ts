@@ -7,6 +7,7 @@ import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/con
 import { getSessionUser } from "@/lib/auth/session";
 import { CATALOGUE_ROLES, ORDER_ROLES, type UserRole } from "@/lib/auth/roles";
 import { recordAudit } from "./audit";
+import { sendOrderShipped, sendOrderDelivered, sendOrderCancelled, sendBackInStock } from "@/lib/email/send";
 
 export type AdminState = { error?: string; message?: string };
 
@@ -58,6 +59,10 @@ export async function updateOrderStatus(_prev: AdminState, formData: FormData): 
     newValue: { status: parsed.data, note },
   });
 
+  // Tell the customer when the milestone is one they care about.
+  if (parsed.data === "delivered") await sendOrderDelivered(orderId);
+  if (parsed.data === "cancelled") await sendOrderCancelled(orderId, note);
+
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${before.order_number}`);
   return { message: `Order moved to ${parsed.data}.` };
@@ -89,6 +94,8 @@ export async function addShipment(_prev: AdminState, formData: FormData): Promis
     actorId: actor.id, action: "order.shipped", entityType: "order", entityId: orderId,
     newValue: { courier, awb, trackingUrl },
   });
+
+  await sendOrderShipped(orderId, courier, awb, trackingUrl);
 
   revalidatePath("/admin/orders");
   return { message: `Marked shipped with ${courier}.` };
@@ -164,6 +171,9 @@ export async function adjustStock(_prev: AdminState, formData: FormData): Promis
     actorId: actor.id, action: "inventory.adjusted", entityType: "product_variant", entityId: variantId,
     oldValue: { stock: variant.stock_quantity }, newValue: { stock: next, delta, reason: reason.data, note },
   });
+
+  // Coming back from zero is what people are waiting to hear about.
+  if (variant.stock_quantity === 0 && next > 0) await sendBackInStock(variantId);
 
   revalidatePath("/admin/inventory");
   return { message: `${variant.sku}: ${variant.stock_quantity} → ${next}.` };

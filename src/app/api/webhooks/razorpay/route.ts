@@ -3,6 +3,7 @@ import type { Json } from "@/types/database";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { verifyWebhookSignature, isWebhookConfigured, toPaymentMethod } from "@/lib/payments/razorpay";
+import { sendOrderConfirmation, sendPaymentFailed } from "@/lib/email/send";
 
 /**
  * Razorpay webhook (documentation section 13.1).
@@ -119,6 +120,7 @@ export async function POST(request: NextRequest) {
       p_amount: order?.grand_total ?? payment.amount / 100,
     });
 
+    await sendOrderConfirmation(orderId);
     return NextResponse.json({ ok: true, confirmed: true });
   }
 
@@ -133,6 +135,7 @@ export async function POST(request: NextRequest) {
       p_order_id: orderId,
       p_reason: payment.error_description ?? "payment failed",
     });
+    await sendPaymentFailed(orderId);
     return NextResponse.json({ ok: true, failed: true });
   }
 

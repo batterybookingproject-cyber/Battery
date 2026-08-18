@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { AdminPending } from "@/components/admin/modules";
+import { AdminReports } from "@/components/admin/reports";
+import type { ReportRange } from "@/lib/admin/reports";
 
 export const metadata: Metadata = {
   title: "Reports",
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <AdminPending title="Reports" note="The overview carries live revenue, order and top-product figures. Exportable period reports are still to be built."/>;
+export default async function Page({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const { range } = await searchParams;
+  return <AdminReports range={(range as ReportRange) ?? "30d"}/>;
 }

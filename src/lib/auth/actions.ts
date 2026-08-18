@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
+import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
 
 export type AuthState = { error?: string; message?: string };
 
@@ -55,6 +56,9 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Bucketed per IP + email so one person mistyping cannot lock out an office.
+  if (!await checkRateLimit("login", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Deliberately vague: distinguishing "no such account" from "wrong password"
@@ -74,6 +78,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     fullName: formData.get("fullName"),
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
+
+  if (!await checkRateLimit("register")) return { error: TOO_MANY_REQUESTS };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -95,6 +101,8 @@ export async function sendMagicLink(_prev: AuthState, formData: FormData): Promi
   const parsed = emailOnlySchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  if (!await checkRateLimit("login", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
@@ -110,6 +118,8 @@ export async function requestPasswordReset(_prev: AuthState, formData: FormData)
 
   const parsed = emailOnlySchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: firstError(parsed.error) };
+
+  if (!await checkRateLimit("passwordReset", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {

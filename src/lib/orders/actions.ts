@@ -7,6 +7,7 @@ import type { Json } from "@/types/database";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { getCart } from "@/lib/cart/queries";
+import { sendOrderConfirmation } from "@/lib/email/send";
 import { toPaise } from "@/lib/cart/pricing";
 import {
   createRazorpayOrder, verifyCheckoutSignature, fetchRazorpayPayment,
@@ -243,6 +244,8 @@ export async function confirmPayment(input: {
   });
 
   await clearCartFor(orderId);
+  // Email failures never block the confirmation; send.ts records and logs them.
+  await sendOrderConfirmation(orderId);
 
   revalidatePath("/cart");
   revalidatePath("/account/orders");
@@ -324,6 +327,7 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
   })));
 
   await clearCartFor(order.id);
+  await sendOrderConfirmation(order.id);
   revalidatePath("/cart");
   redirect(`/checkout/success/${order.order_number}`);
 }
