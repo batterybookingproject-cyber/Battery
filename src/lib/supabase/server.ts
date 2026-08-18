@@ -37,6 +37,21 @@ export async function createClient() {
 }
 
 /**
+ * Anon client with no cookie access, for build-time and static contexts —
+ * generateStaticParams, sitemap.ts and anything else that runs outside a
+ * request scope where `cookies()` would throw.
+ *
+ * Still the anon key, so RLS applies and only public catalogue data is
+ * readable. There is no session here by design.
+ */
+export function createStaticClient() {
+  return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookies: { getAll: () => [], setAll: () => {} },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
  * Service-role client. Bypasses Row Level Security entirely.
  *
  * Only for trusted server-side work that RLS deliberately blocks: creating

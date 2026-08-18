@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { Icon, Eyebrow, Breadcrumb, BatteryVisual } from "@/components/ui";
+import { CheckoutForm } from "@/components/checkout-form";
+import { CartQuantity, RemoveLine, CouponForm } from "@/components/cart-line";
+import { getCart } from "@/lib/cart/queries";
+
+/** Cart, checkout and order tracking. */
+export async function PurchasePage({ page }: { page: string }) {
+  if (page === "track-order") {
+    return <main className="simple-page">
+      <Breadcrumb items={["Track order"]}/>
+      <div className="track-card">
+        <Eyebrow>ORDER TRACKING</Eyebrow>
+        <h1>Where&apos;s my battery?</h1>
+        <p>Enter your order number and email address to see the latest delivery status.</p>
+        <label>Order number<input placeholder="e.g. VL-10284"/></label>
+        <label>Email address<input placeholder="you@example.com"/></label>
+        <button className="button button-dark wide">Track order <Icon name="arrow"/></button>
+      </div>
+    </main>;
+  }
+
+  const checkout = page === "checkout";
+  const cart = await getCart();
+  const empty = cart.lines.length === 0;
+
+  return <main className="page-wrap purchase-page">
+    <Breadcrumb items={[checkout ? "Checkout" : "Cart"]}/>
+    <div className="purchase-title">
+      <Eyebrow>{checkout ? "SECURE CHECKOUT" : "YOUR CART"}</Eyebrow>
+      <h1>{checkout ? "Almost ready to power up." : empty ? "Your cart is empty." : "Your selected batteries."}</h1>
+    </div>
+
+    {empty && !checkout ? (
+      <div className="account-empty">
+        <span>⌁</span>
+        <h2>Nothing in your cart yet</h2>
+        <p>Find the battery built for your vehicle, then add it here.</p>
+        <Link className="button button-dark" href="/battery-finder">Find your battery <Icon name="arrow"/></Link>
+      </div>
+    ) : (
+      <div className="purchase-grid">
+        <section className="purchase-main">
+          {checkout ? <CheckoutForm/> : <>
+            {cart.lines.map(line => (
+              <div className="cart-item" key={line.variantId}>
+                <div className={`cart-image ${line.tone}`}><BatteryVisual tone={line.tone} compact/></div>
+                <div>
+                  <small>{line.category}</small>
+                  <h3>{line.title}</h3>
+                  <p>{line.capacity}{line.capacity && " · "}{line.warrantyMonths} months warranty</p>
+                  <RemoveLine variantId={line.variantId}/>
+                </div>
+                <CartQuantity variantId={line.variantId} quantity={line.quantity} stock={line.stock}/>
+                <strong>{line.lineTotal.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}</strong>
+              </div>
+            ))}
+            <div className="exchange-box">
+              <span><Icon name="bolt"/></span>
+              <div><b>Have an old battery to exchange?</b><p>Receive a fair estimate before you pay.</p></div>
+              <Icon name="chevron" size={17}/>
+            </div>
+            <CouponForm applied={cart.totals.couponCode} error={cart.totals.couponError}/>
+            <Link className="continue-shopping" href="/products">← Continue shopping</Link>
+          </>}
+        </section>
+
+        <aside className="order-summary">
+          <h2>Order summary</h2>
+          <div><span>Subtotal</span><b>{cart.display.subtotal}</b></div>
+          <div><span>Delivery &amp; installation</span><b className={cart.totals.shippingTotal > 0 ? "" : "green-text"}>{cart.display.shipping}</b></div>
+          {cart.totals.discountTotal > 0 && (
+            <div className="discount-line"><span>{cart.totals.couponCode ?? "Discount"}</span><b>{cart.display.discount}</b></div>
+          )}
+          <hr/>
+          <div className="total-line"><span>Total</span><strong>{cart.display.total}</strong></div>
+          <small>Inclusive of GST ({cart.display.tax})</small>
+          {!checkout && (
+            <Link href="/checkout" className="button button-dark wide">Proceed to checkout <Icon name="arrow"/></Link>
+          )}
+          <p className="summary-secure"><Icon name="shield" size={14}/> Encrypted, secure checkout</p>
+        </aside>
+      </div>
+    )}
+  </main>;
+}

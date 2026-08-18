@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
-import { PurchasePage } from "@/components/pages";
+import { PurchasePage } from "@/components/purchase-page";
 
 export const metadata: Metadata = {
   title: "Your cart",

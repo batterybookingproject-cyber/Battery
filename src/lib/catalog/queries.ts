@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createStaticClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { products as staticProducts, type Product } from "@/data/catalog";
@@ -99,14 +99,30 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return data ? toProduct(data as unknown as ProductRow) : null;
 }
 
+/**
+ * Slugs to prerender. Runs at build time from generateStaticParams.
+ *
+ * Unlike the other reads this never throws: choosing what to prerender is not
+ * worth failing a deploy over. If the database is unreachable we simply
+ * prerender nothing and the pages render on demand instead.
+ */
 export async function getProductSlugs(): Promise<string[]> {
   // Falling back keeps the same set of pages prerendering before the DB exists.
   if (!isSupabaseConfigured) return staticProducts.map(p => slugify(p.name));
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("products").select("slug").eq("status", "active");
-  if (error) fail("product slugs", error);
-  return data.map(row => row.slug);
+  try {
+    // Cookie-free: this runs at build time, outside any request scope.
+    const supabase = createStaticClient();
+    const { data, error } = await supabase.from("products").select("slug").eq("status", "active");
+    if (error || !data) {
+      console.warn(`[catalogue] could not list product slugs: ${error?.message ?? "no data"}`);
+      return [];
+    }
+    return data.map(row => row.slug);
+  } catch (error) {
+    console.warn(`[catalogue] could not list product slugs: ${error instanceof Error ? error.message : error}`);
+    return [];
+  }
 }
 
 export type FinderData = {

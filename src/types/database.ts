@@ -1,6 +1,6 @@
 // Generated from supabase/migrations by introspecting the live schema.
 // Do not edit by hand — re-run the generator, or once the Supabase CLI is
-// available: supabase gen types typescript --local > src/types/database.ts
+// linked: supabase gen types typescript --linked > src/types/database.ts
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -319,6 +319,33 @@ export type Database = {
           updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      coupon_redemptions: {
+        Row: {
+          id: string;
+          coupon_id: string;
+          order_id: string;
+          user_id: string | null;
+          discount_amount: number;
+          redeemed_at: string;
+        };
+        Insert: {
+          id?: string;
+          coupon_id: string;
+          order_id: string;
+          user_id?: string | null;
+          discount_amount: number;
+          redeemed_at?: string;
+        };
+        Update: {
+          id?: string;
+          coupon_id?: string;
+          order_id?: string;
+          user_id?: string | null;
+          discount_amount?: number;
+          redeemed_at?: string;
         };
         Relationships: [];
       };
@@ -658,7 +685,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          order_number: string;
+          order_number?: string;
           user_id?: string | null;
           email: string;
           phone?: string | null;
@@ -1406,6 +1433,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      webhook_events: {
+        Row: {
+          id: string;
+          provider: string;
+          event_id: string;
+          event_type: string;
+          payload: Json | null;
+          processed_at: string;
+        };
+        Insert: {
+          id?: string;
+          provider: string;
+          event_id: string;
+          event_type: string;
+          payload?: Json | null;
+          processed_at?: string;
+        };
+        Update: {
+          id?: string;
+          provider?: string;
+          event_id?: string;
+          event_type?: string;
+          payload?: Json | null;
+          processed_at?: string;
+        };
+        Relationships: [];
+      };
       wishlists: {
         Row: {
           id: string;
@@ -1430,12 +1484,14 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
-      current_user_role: { Args: Record<string, never>; Returns: Database["public"]["Enums"]["user_role"] };
-      has_role: { Args: { allowed: Database["public"]["Enums"]["user_role"][] }; Returns: boolean };
-      is_staff: { Args: Record<string, never>; Returns: boolean };
       can_edit_catalogue: { Args: Record<string, never>; Returns: boolean };
       can_process_orders: { Args: Record<string, never>; Returns: boolean };
+      confirm_order_payment: { Args: { p_order_id?: string; p_gateway?: string; p_gateway_payment_id?: string; p_amount?: number }; Returns: boolean };
+      current_user_role: { Args: Record<string, never>; Returns: Database["public"]["Enums"]["user_role"] };
+      fail_order_payment: { Args: { p_order_id?: string; p_reason?: string }; Returns: undefined };
+      has_role: { Args: { allowed?: Database["public"]["Enums"]["user_role"][] }; Returns: boolean };
       is_admin: { Args: Record<string, never>; Returns: boolean };
+      is_staff: { Args: Record<string, never>; Returns: boolean };
       is_super_admin: { Args: Record<string, never>; Returns: boolean };
     };
     Enums: {

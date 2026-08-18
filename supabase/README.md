@@ -196,3 +196,87 @@ invents. Apply it along with the others, then re-run `seed.sql`.
 down. `VehicleFinder` takes `categories`, `batteries` and `groupSpec` as props
 instead of importing them. The sort dropdown moved into its own small client
 component (`SortSelect`) so the catalogue page itself can still prerender.
+
+---
+
+# Stage 5 — Cart, checkout and Razorpay
+
+## Razorpay setup
+
+1. **Dashboard → Settings → API Keys** — generate keys. Use `rzp_test_*` until
+   you are ready to take real money.
+2. **Dashboard → Settings → Webhooks** — add a webhook pointing at
+   `https://<your-site>/api/webhooks/razorpay`, subscribe to
+   **payment.captured**, **payment.failed** and **order.paid**, and copy the
+   webhook secret. It is a *different* secret from the API key.
+3. Put all three in `.env.local`:
+
+```
+RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
+RAZORPAY_KEY_SECRET=xxxxxxxx
+RAZORPAY_WEBHOOK_SECRET=xxxxxxxx
+```
+
+Checkout also needs `SUPABASE_SERVICE_ROLE_KEY`, because orders and payments
+are written with the service role — RLS gives customers no insert policy on
+either table.
+
+## Payment flow
+
+```
+browser                     server                        Razorpay
+   |  address form  ------->  startCheckout
+   |                          recomputes totals from DB
+   |                          inserts order + order_items (pending)
+   |                          creates Razorpay order  ------->  /v1/orders
+   |  <-- razorpay order id --
+   |  checkout.js modal  -------------------------------->  card / UPI / etc
+   |  <-- payment id + signature --
+   |  confirmPayment  ------>  verify HMAC signature
+   |                           re-read payment from Razorpay
+   |                           compare amount to the order
+   |                           confirm_order_payment()
+   |                                                       webhook (independent)
+   |                          POST /api/webhooks/razorpay <-------
+   |                           verify webhook signature
+   |                           confirm_order_payment()
+```
+
+Both confirmation paths call the same `confirm_order_payment` function, which
+returns false and changes nothing if the order is already paid — so the browser
+callback and the webhook can race harmlessly. If the customer closes the tab
+mid-payment, the webhook still completes the order.
+
+## What stops a forged payment
+
+- The browser is never trusted for price: `startCheckout` recomputes every
+  total from the database and ignores anything the form says about money.
+- The checkout callback is verified as an HMAC of `order_id|payment_id` against
+  the key secret, compared in constant time.
+- The amount is then re-read from Razorpay's API and compared to the order.
+  A mismatch marks the payment failed rather than confirming it.
+- The webhook verifies its own signature over the **raw** request body.
+- Replayed webhook events are dropped by a unique constraint on
+  `webhook_events (provider, event_id)`.
+- Card details never touch this server.
+
+## Stock and coupons
+
+`confirm_order_payment` does the whole post-payment job in one transaction:
+marks the order paid and confirmed, draws down variant stock, writes an
+`inventory_movements` row per line, counts the coupon and records the
+redemption. Doing it in one place is what stops a crash midway from leaving
+stock that was never reserved.
+
+## Cash on delivery
+
+The "Pay on delivery instead" button submits the same address form to
+`placeCodOrder`, which creates a confirmed order with `payment_method = 'cod'`
+and no gateway involvement. Turn it off by passing `codEnabled={false}` to
+`CheckoutForm`.
+
+## Before it is configured
+
+Without Razorpay keys the checkout button reports that online payment is not
+connected. Without Supabase the cart is empty and checkout says accounts are
+not connected. The storefront keeps working either way.
