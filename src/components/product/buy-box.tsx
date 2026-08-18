@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Icon } from "@/components/ui";
 import { addToCart, type CartActionState } from "@/lib/cart/actions";
 import { notifyWhenBackInStock, checkPincode, type DetailState, type PincodeState } from "@/lib/catalog/detail-actions";
 import type { DetailVariant } from "@/lib/catalog/detail";
+import { trackAddToCart } from "@/lib/analytics/events";
+import { toast } from "@/components/chrome/toast";
 
 const EMPTY_CART: CartActionState = {};
 const EMPTY: DetailState = {};
@@ -25,6 +27,19 @@ export function BuyBox({
   const [state, action, pending] = useActionState(addToCart, EMPTY_CART);
 
   const selected = variants.find(v => v.id === selectedId) ?? variants[0];
+
+  // Confirm the add and report it to analytics once the action resolves.
+  useEffect(() => {
+    if (!state.message || !selected) return;
+    toast(state.message);
+    trackAddToCart({
+      item_id: selected.sku,
+      item_name: selected.name,
+      price: selected.price,
+      quantity,
+    });
+  }, [state.message, selected, quantity]);
+
   const soldOut = !selected || selected.stock <= 0;
   const max = Math.max(1, selected?.stock ?? 1);
 

@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getSessionUser } from "@/lib/auth/session";
 import { rolesForAdminPath, type UserRole } from "@/lib/auth/roles";
 import { ADMIN_NAV } from "@/lib/admin/nav";
+import { OrderAlerts } from "@/components/admin/realtime";
 
 
 function monogram(name: string) {
@@ -47,7 +48,7 @@ export async function AdminShell({
     <section className="admin-content">
       <header className="admin-header">
         <div><Eyebrow>ADMIN / {title}</Eyebrow><h1>{title}</h1></div>
-        <div>{actions}<Link href="/" className="admin-avatar">{monogram(name)}</Link></div>
+        <div><OrderAlerts/>{actions}<Link href="/" className="admin-avatar">{monogram(name)}</Link></div>
       </header>
 
       {!isSupabaseConfigured && (
