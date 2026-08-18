@@ -1,11 +1,145 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { Icon, Eyebrow, Breadcrumb, BatteryVisual, ProductCard } from "@/components/ui";
-import type { Product } from "@/data/catalog";
+import { Icon, Eyebrow, Breadcrumb, ProductCard } from "@/components/ui";
+import { ProductGallery } from "@/components/product/gallery";
+import { BuyBox, PincodeCheck } from "@/components/product/buy-box";
+import { ProductReviews } from "@/components/product/reviews";
+import { getRelatedProducts, type ProductDetailData } from "@/lib/catalog/detail";
+import { getSessionUser } from "@/lib/auth/session";
+import { getWishlistSlugs } from "@/lib/account/queries";
+import { WishlistButton } from "@/components/account/forms";
 
-export function ProductDetail({ product }: { product: Product }) {
-  const [quantity, setQuantity] = useState(1);
-  return <main className="page-wrap product-page-new"><Breadcrumb items={[product.category, product.name]}/><section className="product-detail-new"><div><div className={`product-main-art ${product.tone}`}><BatteryVisual tone={product.tone}/><span>360° product view</span></div><div className="product-thumbs"><button className="active"><BatteryVisual tone={product.tone} compact/></button><button>▧</button><button>◉</button></div></div><div className="product-detail-copy"><Eyebrow>{product.category} · IN STOCK</Eyebrow><h1>{product.name}</h1><p className="rating">★ 4.8 <u>24 verified reviews</u></p><div className="detail-price"><strong>{product.price}</strong><del>{product.oldPrice}</del><b>{product.discount}</b></div><small>Inclusive of all taxes. Exchange value is shown at checkout.</small><div className="capacity-options"><b>Capacity</b><div><button className="selected">{product.spec}</button><button>Higher capacity</button></div></div><div className="delivery-card"><span><Icon name="pin"/></span><div><b>Delivery & installation in Bengaluru</b><p>Enter your pincode to see your earliest slot.</p></div><button>Check</button></div><div className="buy-row"><div className="quantity"><button onClick={() => setQuantity(Math.max(1, quantity - 1))}><Icon name="minus" size={15}/></button><b>{quantity}</b><button onClick={() => setQuantity(quantity + 1)}><Icon name="plus" size={15}/></button></div><Link href="/cart" className="button button-dark wide">Add to cart <Icon name="cart" size={17}/></Link></div><div className="product-assurances"><span><Icon name="truck" size={16}/> Free delivery</span><span><Icon name="shield" size={16}/> {product.warranty} warranty</span><span><Icon name="bolt" size={16}/> Certified installation</span></div></div></section><section className="product-detail-lower"><div><Eyebrow>RELIABLE EVERYDAY POWER</Eyebrow><h2>Made for the moments<br/>you cannot put on hold.</h2><p>Every Voltloop battery is genuine, performance-checked and supported with simple installation and exchange options.</p></div><div className="spec-table"><h3>Technical specifications</h3>{[["Battery capacity", product.spec], ["Battery type", product.category], ["Warranty", product.warranty], ["Installation", "Included in Bengaluru"], ["Old battery exchange", "Available"], ["GST", "Included in price"]].map(([label, value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}</div></section></main>;
+/**
+ * Product detail (documentation section 8.2). A server component: everything
+ * is read here and the interactive pieces receive it as props.
+ */
+export async function ProductDetail({ product }: { product: ProductDetailData }) {
+  const [related, user, saved] = await Promise.all([
+    getRelatedProducts(product.slug, product.categorySlug),
+    getSessionUser(),
+    getWishlistSlugs(),
+  ]);
+
+  const inStock = product.variants.some(v => v.stock > 0);
+
+  return <main className="page-wrap product-page-new">
+    <Breadcrumb items={[product.category, product.title]}/>
+
+    <section className="product-detail-new">
+      <ProductGallery images={product.images} tone={product.tone} title={product.title}/>
+
+      <div className="product-detail-copy">
+        <Eyebrow>{product.category} · {inStock ? "IN STOCK" : "OUT OF STOCK"}</Eyebrow>
+        <div className="detail-title-row">
+          <h1>{product.title}</h1>
+          <WishlistButton slug={product.slug} saved={saved.has(product.slug)}/>
+        </div>
+        {product.brand && <p className="detail-brand">by {product.brand}</p>}
+
+        {product.ratingCount > 0 && (
+          <p className="rating">
+            ★ {product.ratingAverage.toFixed(1)}{" "}
+            <u>{product.ratingCount} {product.ratingCount === 1 ? "review" : "reviews"}</u>
+          </p>
+        )}
+
+        <div className="detail-price">
+          <strong>{product.priceLabel}</strong>
+          {product.comparePriceLabel && <del>{product.comparePriceLabel}</del>}
+          {product.discountLabel && <b>{product.discountLabel}</b>}
+        </div>
+        <small>Inclusive of all taxes.{product.coreCharge > 0 && " Exchange value applies when you return the old battery."}</small>
+
+        <BuyBox
+          variants={product.variants}
+          coreCharge={product.coreCharge}
+          priceWithoutExchange={product.priceWithoutExchangeLabel}
+        />
+
+        <PincodeCheck/>
+
+        <div className="product-assurances">
+          <span><Icon name="truck" size={16}/> Free delivery</span>
+          <span><Icon name="shield" size={16}/> {product.warrantyMonths} months warranty</span>
+          <span><Icon name="bolt" size={16}/> Certified installation</span>
+        </div>
+
+        {product.isHazmat && (
+          <p className="hazmat-note">
+            <Icon name="shield" size={13}/> Regulated goods — some couriers and delivery regions are restricted.
+          </p>
+        )}
+
+        {product.documents.length > 0 && (
+          <ul className="datasheet-list">
+            {product.documents.map(doc => (
+              <li key={doc.url}>
+                <a href={doc.url} target="_blank" rel="noreferrer">
+                  <Icon name="arrow" size={14}/> {doc.title} <small>({doc.type})</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+
+    <section className="product-detail-lower">
+      <div>
+        <Eyebrow>RELIABLE EVERYDAY POWER</Eyebrow>
+        <h2>Made for the moments<br/>you cannot put on hold.</h2>
+        <p>{product.description ?? "Every Voltloop battery is genuine, performance-checked and supported with simple installation and exchange options."}</p>
+
+        {product.fitment.length > 0 && (
+          <div className="fitment-list">
+            <h3>Fits these vehicles</h3>
+            <ul>
+              {product.fitment.slice(0, 12).map((f, i) => (
+                <li key={i}>{f.make} {f.model}{f.variant ? ` · ${f.variant}` : ""}{f.years ? ` · ${f.years}` : ""}</li>
+              ))}
+            </ul>
+            {product.fitment.length > 12 && (
+              <p><Link href="/battery-finder">Check your exact vehicle in the finder →</Link></p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="spec-table">
+        <h3>Technical specifications</h3>
+        {product.specs.length > 0
+          ? product.specs.map(spec => (
+              <div key={spec.key}><span>{spec.key}</span><b>{spec.value}</b></div>
+            ))
+          : <div><span>Specifications</span><b>To be published</b></div>}
+        <div><span>Warranty</span><b>{product.warrantyMonths} months</b></div>
+        <div><span>Installation</span><b>Included in Bengaluru</b></div>
+        <div><span>Old battery exchange</span><b>{product.coreCharge > 0 ? "Available" : "Not applicable"}</b></div>
+      </div>
+    </section>
+
+    <section className="content-section reviews-section">
+      <Eyebrow>WHAT OWNERS SAY</Eyebrow>
+      <h2>Reviews</h2>
+      <ProductReviews
+        slug={product.slug}
+        reviews={product.reviews}
+        average={product.ratingAverage}
+        count={product.ratingCount}
+        breakdown={product.ratingBreakdown}
+        canReview={product.canReview}
+        hasReviewed={product.hasReviewed}
+        signedIn={Boolean(user)}
+      />
+    </section>
+
+    {related.length > 0 && (
+      <section className="content-section related-section">
+        <Eyebrow>YOU MIGHT ALSO CONSIDER</Eyebrow>
+        <h2>Related batteries</h2>
+        <div className="battery-product-grid">
+          {related.map(p => <ProductCard key={p.slug} product={p} saved={saved.has(p.slug)}/>)}
+        </div>
+      </section>
+    )}
+  </main>;
 }
