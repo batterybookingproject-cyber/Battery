@@ -4,6 +4,7 @@ import { VehicleFinder } from "@/components/vehicle-finder";
 import { CatalogToolbar, CatalogFilters, type FilterState } from "@/components/catalog-filters";
 import { collectionCategories } from "@/data/fitment";
 import { getCatalogProducts, getCapacityFacets, getFinderData, type CatalogSort } from "@/lib/catalog/queries";
+import { getMenuData } from "@/lib/catalog/suggest";
 
 /**
  * Catalogue listing. A server component: products, facets and fitment data are
@@ -33,7 +34,7 @@ export async function CatalogPage({
     : section === "brands" && slug ? `/brands/${slug}`
     : `/${section}`;
 
-  const [products, capacities, finder] = await Promise.all([
+  const [products, capacities, finder, menu] = await Promise.all([
     getCatalogProducts({
       categorySlug,
       brandSlug,
@@ -46,9 +47,11 @@ export async function CatalogPage({
     }),
     getCapacityFacets(categorySlug),
     getFinderData(),
+    getMenuData(),
   ]);
 
   const fitConfig = fitCategory ? finder.categories[fitCategory] : undefined;
+  const filtered = Boolean(filters.q || filters.capacity || filters.minPrice || filters.maxPrice || filters.inStock);
 
   const browse = <>
     {fitConfig && <div className="fitment-or"><span>or browse the full range</span></div>}
@@ -56,12 +59,21 @@ export async function CatalogPage({
     <div className="catalog-layout">
       <CatalogFilters action={action} capacities={capacities} state={filters}/>
       {products.length === 0 ? (
-        <div className="account-empty">
-          <span>⌁</span>
-          <h2>Nothing matches those filters</h2>
-          <p>Try a wider price range, or clear the filters to see the full range.</p>
-          <Link className="button button-dark" href={action}>Clear filters</Link>
-        </div>
+        // An empty catalogue and an over-narrow filter need different advice.
+        filtered ? (
+          <div className="account-empty">
+            <span>⌁</span>
+            <h2>Nothing matches those filters</h2>
+            <p>Try a wider price range, or clear the filters to see the full range.</p>
+            <Link className="button button-dark" href={action}>Clear filters</Link>
+          </div>
+        ) : (
+          <div className="account-empty">
+            <span>⌁</span>
+            <h2>No batteries here yet</h2>
+            <p>Products appear as soon as they are published from the admin panel.</p>
+          </div>
+        )
       ) : (
         <div className="battery-product-grid catalog-products">
           {products.map(product => <ProductCard key={product.slug} product={product}/>)}
@@ -80,7 +92,9 @@ export async function CatalogPage({
       <BatteryVisual tone={section === "deals" ? "orange" : "olive"} compact/>
     </section>
     {section === "brands" && !slug
-      ? <div className="brand-directory">{["Amaron", "Exide", "Luminous", "SF Sonic", "Bosch", "Livguard", "Okaya", "Varta"].map((brand, i) => <Link href={`/brands/${brand.toLowerCase()}`} className={`brand-tile tile-${i % 5}`} key={brand}><span>{brand[0]}</span><b>{brand}</b><i>↗</i></Link>)}</div>
+      ? menu.brands.length === 0
+        ? <div className="account-empty"><span>⌁</span><h2>No brands yet</h2><p>Brands appear here once they are added in the admin panel.</p></div>
+        : <div className="brand-directory">{menu.brands.map((brand, i) => <Link href={`/brands/${brand.slug}`} className={`brand-tile tile-${i % 5}`} key={brand.slug}><span>{brand.name[0]}</span><b>{brand.name}</b><i>↗</i></Link>)}</div>
       : fitCategory && fitConfig
         ? <>
             <div className="fitment-intro">

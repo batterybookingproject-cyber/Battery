@@ -1,14 +1,8 @@
 import { createClient, createStaticClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { products as staticProducts, type Product } from "@/data/catalog";
-import {
-  finderCategories as staticFinderCategories,
-  fitBatteries as staticFitBatteries,
-  groupSpec as staticGroupSpec,
-  type FinderCategory,
-  type FitBattery,
-} from "@/data/fitment";
+import type { Product } from "@/data/catalog";
+import { finderCategories, type FinderCategory, type FitBattery } from "@/data/fitment";
 import {
   toProduct, toFitBattery, toMakesByCategory, toGroupSpec,
   type ProductRow, type VehicleRow,
@@ -17,10 +11,10 @@ import {
 /**
  * Catalogue reads.
  *
- * Until Supabase is provisioned these fall back to the bundled sample data so
- * the storefront keeps rendering. That fallback covers the *unconfigured* case
- * only — a query that fails against a configured project is allowed to throw,
- * because quietly serving stale prices is worse than an error page.
+ * There is no sample-data fallback: with Supabase unconfigured these return
+ * nothing and the storefront shows its empty states. A query that fails
+ * against a configured project throws rather than degrading, because quietly
+ * serving wrong prices is worse than an error page.
  */
 
 const PRODUCT_SELECT = `
@@ -39,7 +33,7 @@ function fail(context: string, error: { message: string }): never {
 
 /** Home page "Batteries people rely on". */
 export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
-  if (!isSupabaseConfigured) return staticProducts.slice(0, limit);
+  if (!isSupabaseConfigured) return [];
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -87,38 +81,11 @@ const SORT_COLUMNS: Record<CatalogSort, { column: string; ascending: boolean }[]
   name: [{ column: "title", ascending: true }],
 };
 
-/** Filters applied in memory against the sample data. */
-/** "₹15,800" -> 15800 */
-const priceValue = (formatted: string) => Number(formatted.replace(/[^0-9]/g, "")) || 0;
-
-function filterStatic(filters: CatalogFilters): Product[] {
-  const term = filters.query?.trim().toLowerCase();
-
-  const rows = staticProducts.filter(p => {
-    if (term && !`${p.name} ${p.category} ${p.spec}`.toLowerCase().includes(term)) return false;
-    if (filters.capacity && !p.spec.startsWith(filters.capacity)) return false;
-    if (filters.inStockOnly && p.stock <= 0) return false;
-    const value = priceValue(p.price);
-    if (filters.minPrice !== undefined && value < filters.minPrice) return false;
-    if (filters.maxPrice !== undefined && value > filters.maxPrice) return false;
-    return true;
-  });
-
-  // The sample path has to sort itself; against Supabase this is done in SQL.
-  switch (filters.sort) {
-    case "price-asc":  return rows.sort((a, b) => priceValue(a.price) - priceValue(b.price));
-    case "price-desc": return rows.sort((a, b) => priceValue(b.price) - priceValue(a.price));
-    case "name":       return rows.sort((a, b) => a.name.localeCompare(b.name));
-    case "newest":     return rows.slice().reverse();
-    default:           return rows.sort((a, b) => Number(!!b.tag) - Number(!!a.tag));
-  }
-}
-
 /** Catalogue grid with faceted filtering, search and sorting (section 8.1). */
 export async function getCatalogProducts(filters: CatalogFilters = {}): Promise<Product[]> {
   const { categorySlug, brandSlug, query: term, capacity, minPrice, maxPrice, inStockOnly, sort = "featured", limit = 48 } = filters;
 
-  if (!isSupabaseConfigured) return filterStatic(filters);
+  if (!isSupabaseConfigured) return [];
 
   const supabase = await createClient();
   let query = supabase
@@ -175,9 +142,7 @@ export async function getCapacityFacets(categorySlug?: string): Promise<string[]
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  if (!isSupabaseConfigured) {
-    return staticProducts.find(p => slug.includes(p.name.toLowerCase().split(" ")[0])) ?? null;
-  }
+  if (!isSupabaseConfigured) return null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -199,8 +164,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
  * prerender nothing and the pages render on demand instead.
  */
 export async function getProductSlugs(): Promise<string[]> {
-  // Falling back keeps the same set of pages prerendering before the DB exists.
-  if (!isSupabaseConfigured) return staticProducts.map(p => slugify(p.name));
+  if (!isSupabaseConfigured) return [];
 
   try {
     // Cookie-free: this runs at build time, outside any request scope.
@@ -228,12 +192,10 @@ export type FinderData = {
  * batteries they map to, and each fitment group's description.
  */
 export async function getFinderData(): Promise<FinderData> {
+  // No database yet: the finder renders its category step and then has
+  // nothing to offer, which is the honest state.
   if (!isSupabaseConfigured) {
-    return {
-      categories: staticFinderCategories,
-      batteries: staticFitBatteries,
-      groupSpec: staticGroupSpec,
-    };
+    return { categories: finderCategories, batteries: [], groupSpec: {} };
   }
 
   const supabase = await createClient();
@@ -248,9 +210,9 @@ export async function getFinderData(): Promise<FinderData> {
   const makesByCategory = toMakesByCategory(vehicles.data as unknown as VehicleRow[]);
   const rows = batteries.data as unknown as ProductRow[];
 
-  // Copy the static copy deck (headings, hints, symbols) and swap in live makes.
+  // Keep the copy deck (headings, hints, symbols) and fill in live makes.
   const categories: Record<string, FinderCategory> = {};
-  for (const [name, config] of Object.entries(staticFinderCategories)) {
+  for (const [name, config] of Object.entries(finderCategories)) {
     categories[name] = { ...config, makes: makesByCategory[name] ?? [] };
   }
 

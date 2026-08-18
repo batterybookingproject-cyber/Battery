@@ -4,7 +4,7 @@ import { CatalogPage } from "@/components/catalog-page";
 
 export const metadata: Metadata = {
   title: "Battery brands",
-  description: "Amaron, Exide, Luminous, Livguard, Bosch and more — manufacturer-backed batteries.",
+  description: "Manufacturer-backed batteries from every brand we stock.",
   alternates: { canonical: "/brands" },
 };
 

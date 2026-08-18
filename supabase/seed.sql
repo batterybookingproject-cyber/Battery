@@ -1,5 +1,5 @@
 -- Stage 2 — seed data.
--- Generated from src/data/fitment.ts so the database matches the storefront.
+-- Generated from supabase/seed-data/catalogue.json.
 -- Idempotent: re-running updates existing rows instead of duplicating them.
 
 begin;

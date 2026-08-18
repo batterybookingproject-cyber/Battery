@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Icon, Eyebrow, Breadcrumb } from "@/components/ui";
 import { getSessionUser } from "@/lib/auth/session";
 import { signOut } from "@/lib/auth/actions";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const ACCOUNT_NAV: { key: string; href: string; label: string }[] = [
   { key: "overview", href: "/account", label: "Your power, at a glance" },
@@ -22,8 +21,8 @@ export async function AccountShell({
   const user = await getSessionUser();
   const heading = title ?? ACCOUNT_NAV.find(n => n.key === page)?.label ?? "My account";
 
-  const name = user?.profile?.full_name || user?.email || "Arjun Jain";
-  const email = user?.email || (isSupabaseConfigured ? "" : "arjun@voltloop.in");
+  const name = user?.profile?.full_name || user?.email || "Your account";
+  const email = user?.email ?? "";
   const monogram = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
   return <main className="account-page">

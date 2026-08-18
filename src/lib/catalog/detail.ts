@@ -1,14 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { products as staticProducts } from "@/data/catalog";
 import { inr } from "@/lib/format";
 
 /**
  * Everything the product page renders (documentation section 8.2):
  * variants, images, specifications, documents, fitment and reviews.
  *
- * Falls back to the bundled sample product when Supabase is unconfigured, so
- * the page still renders before the database exists.
+ * Returns null when Supabase is unconfigured, so the route renders its
+ * not-found page rather than inventing a product.
  */
 
 export type DetailVariant = {
@@ -56,34 +55,8 @@ export type ProductDetailData = {
 const discount = (price: number, compare: number | null) =>
   compare && compare > price ? `${Math.round((1 - price / compare) * 100)}% off` : "";
 
-/** Sample-data shape, used before the database exists. */
-function fromStatic(slug: string): ProductDetailData | null {
-  const p = staticProducts.find(s => s.slug === slug)
-    ?? staticProducts.find(s => slug.includes(s.name.toLowerCase().split(" ")[0]));
-  if (!p) return null;
-
-  return {
-    id: null, slug: p.slug, title: p.name, category: p.category, categorySlug: null,
-    brand: p.name.split(" ")[0], tone: p.tone, badge: p.tag ?? null,
-    description: null, warrantyMonths: parseInt(p.warranty, 10) || 0,
-    isHazmat: false, coreCharge: p.coreCharge,
-    priceLabel: p.price, comparePriceLabel: p.oldPrice, discountLabel: p.discount,
-    priceWithoutExchangeLabel: p.priceWithoutExchange,
-    variants: [{
-      id: "sample", name: "Standard", sku: p.slug.toUpperCase(),
-      price: Number(p.price.replace(/[^0-9]/g, "")),
-      priceLabel: p.price, comparePriceLabel: p.oldPrice,
-      stock: p.stock, lowStockThreshold: 5,
-    }],
-    images: [], specs: [{ key: "Capacity", value: p.spec }, { key: "Warranty", value: p.warranty }],
-    documents: [], fitment: [], reviews: [],
-    ratingAverage: 0, ratingCount: 0, ratingBreakdown: [],
-    canReview: false, hasReviewed: false,
-  };
-}
-
 export async function getProductDetail(slug: string): Promise<ProductDetailData | null> {
-  if (!isSupabaseConfigured) return fromStatic(slug);
+  if (!isSupabaseConfigured) return null;
 
   const supabase = await createClient();
   const { data } = await supabase
