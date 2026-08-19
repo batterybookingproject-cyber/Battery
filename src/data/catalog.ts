@@ -23,4 +23,7 @@ export type Product = {
   stock: number;
   /** "In stock" | "Low stock" | "Sold out" */
   stockLabel: string;
+  /** Primary uploaded photo. Null falls back to the illustrated battery. */
+  image: string | null;
+  imageAlt: string;
 };

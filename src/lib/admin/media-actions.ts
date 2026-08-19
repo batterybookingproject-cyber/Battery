@@ -31,6 +31,21 @@ async function editor(): Promise<{ id: string } | { error: string }> {
   return { id: user.id };
 }
 
+/**
+ * Refreshes every surface a product photo appears on.
+ *
+ * Revalidating only the admin page left the storefront serving a render made
+ * before the photo existed — the product page is statically generated, so it
+ * would not have picked the image up on its own. The route pattern is used
+ * rather than a concrete slug so the caller does not have to look one up.
+ */
+function revalidateProductSurfaces(productId: string): void {
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/products/[slug]", "page");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
+
 /** Keeps the stored filename predictable and free of anything path-like. */
 function safeName(original: string): string {
   const dot = original.lastIndexOf(".");
@@ -93,7 +108,7 @@ export async function uploadProductImage(_prev: MediaState, formData: FormData):
     entityType: "product", entityId: productId, newValue: { path, altText },
   });
 
-  revalidatePath(`/admin/products/${productId}`);
+  revalidateProductSurfaces(productId);
   return { message: "Image uploaded." };
 }
 
@@ -201,7 +216,7 @@ export async function deleteProductImage(_prev: MediaState, formData: FormData):
     entityType: "product", entityId: productId, oldValue: { url: image?.url },
   });
 
-  revalidatePath(`/admin/products/${productId}`);
+  revalidateProductSurfaces(productId);
   return { message: "Image removed." };
 }
 
@@ -229,6 +244,6 @@ export async function setPrimaryImage(_prev: MediaState, formData: FormData): Pr
     entityType: "product", entityId: productId, newValue: { imageId },
   });
 
-  revalidatePath(`/admin/products/${productId}`);
+  revalidateProductSurfaces(productId);
   return { message: "Main image updated." };
 }

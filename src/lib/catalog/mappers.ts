@@ -25,7 +25,26 @@ export type ProductRow = {
   brands: { name: string } | null;
   categories: { name: string } | null;
   product_specifications: SpecRow[];
+  product_images?: ImageRow[];
 };
+
+export type ImageRow = {
+  url: string;
+  alt_text: string | null;
+  is_primary: boolean;
+  sort_order: number;
+};
+
+/**
+ * The photo a card should show: the one marked primary, else the lowest sort
+ * order. Uploading does not guarantee a primary exists on older rows, so this
+ * never assumes one.
+ */
+export function primaryImage(images: ImageRow[] | undefined): ImageRow | null {
+  if (!images || images.length === 0) return null;
+  return images.find(i => i.is_primary)
+    ?? [...images].sort((a, b) => a.sort_order - b.sort_order)[0];
+}
 
 export type VehicleRow = {
   vehicle_type: string;
@@ -65,6 +84,7 @@ export function toProduct(row: ProductRow): Product {
   const coreCharge = Number(row.core_charge ?? 0);
   const stock = (row.product_variants ?? []).reduce((n, v) => n + v.stock_quantity, 0);
   const threshold = row.product_variants?.[0]?.low_stock_threshold ?? 5;
+  const photo = primaryImage(row.product_images);
   return {
     slug: row.slug,
     coreCharge,
@@ -82,6 +102,8 @@ export function toProduct(row: ProductRow): Product {
     feature: `${row.warranty_months} months warranty`,
     warranty,
     tone: row.tone,
+    image: photo?.url ?? null,
+    imageAlt: photo?.alt_text || row.title,
     ...(row.badge ? { tag: row.badge } : {}),
   };
 }

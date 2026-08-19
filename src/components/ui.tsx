@@ -47,10 +47,13 @@ export function InfoCard({ icon, title, text }: { icon: string; title: string; t
 export function ProductCard({ product, saved = false }: { product: Product; saved?: boolean }) {
   const soldOut = product.stock <= 0;
   return <article className="battery-product">
-    <div className={`battery-product-art ${product.tone}`}>
+    <div className={`battery-product-art ${product.tone}${product.image ? " has-photo" : ""}`}>
       {product.tag && <span>{product.tag}</span>}
       <WishlistButton slug={product.slug} saved={saved}/>
-      <BatteryVisual tone={product.tone} compact/>
+      {/* A real photo replaces the illustration, never sits on top of it. */}
+      {product.image
+        ? <img className="product-photo" src={product.image} alt={product.imageAlt} loading="lazy"/>
+        : <BatteryVisual tone={product.tone} compact/>}
       {soldOut && <em className="stock-flag stock-out">Sold out</em>}
       {!soldOut && product.stockLabel === "Low stock" && <em className="stock-flag stock-low">Low stock</em>}
     </div>

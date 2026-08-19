@@ -22,7 +22,8 @@ const PRODUCT_SELECT = `
   product_variants ( stock_quantity, low_stock_threshold ),
   brands ( name ),
   categories ( name ),
-  product_specifications ( spec_key, spec_value, spec_unit )
+  product_specifications ( spec_key, spec_value, spec_unit ),
+  product_images ( url, alt_text, is_primary, sort_order )
 `;
 
 const VEHICLE_SELECT = `vehicle_type, make, model, variant, year_from, year_to, fitment_group`;
