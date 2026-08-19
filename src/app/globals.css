@@ -116,7 +116,7 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 .contact-form { display:grid;gap:13px;align-content:start; }.contact-form textarea { height:auto;padding:9px;line-height:1.55;resize:vertical; }.contact-form .button { margin-top:4px; }
 
 
-.image-row { align-items:center; }.image-thumb { border-radius:6px;object-fit:cover;border:1px solid #dce2da;flex:none; }
+.image-row { align-items:center; }.image-thumb { border-radius:6px;object-fit:cover;border:1px solid #dce2da;flex:none; }.image-field { display:grid;gap:7px; }.image-field-label { color:#647069;font:9px 'DM Mono',monospace;letter-spacing:.03em;text-transform:uppercase; }.image-field-body { display:flex;align-items:center;gap:12px; }.image-field-preview { width:72px;height:72px;flex:none;border-radius:8px;object-fit:cover;border:1px solid #dce2da;background:white; }.image-field-empty { width:72px;height:72px;flex:none;display:grid;place-items:center;border:1px dashed #cfd6cc;border-radius:8px;color:#9aa59d;font:9px 'DM Mono',monospace; }.image-field-controls { display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-width:0; }.image-field-controls .button { min-height:32px;padding:0 13px;font-size:10px; }.image-field-controls small { width:100%;color:#94a099;font-size:9px; }.image-field-error { color:#b64d2c;font-size:9px; }
 .year-pair { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
 .admin-form input[type=file] { height:auto;padding:8px 9px;font:10px Manrope,sans-serif; }
 .data-row .row-action,.data-row .remove-link { margin-left:7px; }

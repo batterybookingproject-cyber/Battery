@@ -97,6 +97,73 @@ export async function uploadProductImage(_prev: MediaState, formData: FormData):
   return { message: "Image uploaded." };
 }
 
+/**
+ * Single-image upload for records that store one URL on the row itself —
+ * category banners, brand logos and homepage banners.
+ *
+ * Unlike product images this is called imperatively from a client component
+ * rather than through a form action, because these fields sit inside a larger
+ * form and HTML does not allow a form inside a form. The component uploads on
+ * pick, then carries the returned URL in a hidden input so the surrounding
+ * form saves it exactly as it used to save a pasted one.
+ */
+export type UploadResult = { url?: string; error?: string };
+
+// Mirrors the buckets created in migration 0009. Sizes and types are repeated
+// here so the person gets a useful message instead of a raw storage rejection.
+const INLINE_BUCKETS = {
+  "brand-logos": {
+    maxBytes: 2 * 1024 * 1024,
+    allowed: ["image/png", "image/jpeg", "image/webp", "image/svg+xml"],
+    label: "PNG, JPEG, WebP or SVG up to 2 MB",
+  },
+  banners: {
+    maxBytes: 8 * 1024 * 1024,
+    allowed: ["image/png", "image/jpeg", "image/webp", "image/avif"],
+    label: "PNG, JPEG, WebP or AVIF up to 8 MB",
+  },
+} as const;
+
+export type InlineBucket = keyof typeof INLINE_BUCKETS;
+
+export async function uploadInlineImage(formData: FormData): Promise<UploadResult> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const who = await editor();
+  if ("error" in who) return who;
+
+  // Never trust a bucket name off the wire — only these two are writable here,
+  // which keeps invoices and documents out of reach of this endpoint.
+  const bucket = String(formData.get("bucket") ?? "") as InlineBucket;
+  const config = INLINE_BUCKETS[bucket];
+  if (!config) return { error: "Unknown image type." };
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose an image to upload." };
+  if (file.size > config.maxBytes) return { error: `That image is too large. Use ${config.label}.` };
+  if (!config.allowed.includes(file.type as never)) return { error: `Use ${config.label}.` };
+
+  const folder = String(formData.get("folder") ?? "misc").replace(/[^a-z0-9-]/gi, "") || "misc";
+
+  const supabase = await createClient();
+  const path = `${folder}/${safeName(file.name)}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(path, file, { contentType: file.type, upsert: false });
+
+  if (uploadError) return { error: `Upload failed: ${uploadError.message}` };
+
+  const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(path);
+
+  await recordAudit({
+    actorId: who.id, action: "media.uploaded",
+    entityType: "storage", entityId: bucket, newValue: { path },
+  });
+
+  return { url: publicUrl };
+}
+
 export async function deleteProductImage(_prev: MediaState, formData: FormData): Promise<MediaState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
 

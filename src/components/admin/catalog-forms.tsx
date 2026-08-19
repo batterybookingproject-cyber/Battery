@@ -10,6 +10,7 @@ import {
   saveCmsPage, saveFaq, saveBanner, type CatalogState,
 } from "@/lib/admin/catalog-actions";
 import type { EditableProduct } from "@/lib/admin/catalog-queries";
+import { ImageField } from "@/components/admin/image-field";
 
 const EMPTY: CatalogState = {};
 
@@ -251,10 +252,15 @@ export function CategoryForm({ category, parents }: {
         </select>
       </label>
       <label>Description<textarea name="description" rows={2} defaultValue={category?.description ?? ""}/></label>
-      <div className="two-inputs">
-        <label>Banner image URL<input name="image_url" defaultValue={category?.image_url ?? ""}/></label>
-        <label>Sort order<input name="sort_order" type="number" defaultValue={category?.sort_order ?? 0}/></label>
-      </div>
+      <label>Sort order<input name="sort_order" type="number" defaultValue={category?.sort_order ?? 0}/></label>
+      <ImageField
+        name="image_url"
+        bucket="banners"
+        folder="categories"
+        label="Banner image"
+        hint="PNG, JPEG, WebP or AVIF up to 8 MB"
+        defaultValue={category?.image_url}
+      />
       <label className="check"><input type="checkbox" name="is_active" defaultChecked={category?.is_active ?? true}/> Visible on the storefront</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save category"}</button>
     </form>
@@ -274,10 +280,15 @@ export function BrandForm({ brand }: {
         <label>Slug<input name="slug" defaultValue={brand?.slug ?? ""} placeholder="auto from name"/></label>
       </div>
       <label>Description<textarea name="description" rows={2} defaultValue={brand?.description ?? ""}/></label>
-      <div className="two-inputs">
-        <label>Logo URL<input name="logo_url" defaultValue={brand?.logo_url ?? ""}/></label>
-        <label>Sort order<input name="sort_order" type="number" defaultValue={brand?.sort_order ?? 0}/></label>
-      </div>
+      <label>Sort order<input name="sort_order" type="number" defaultValue={brand?.sort_order ?? 0}/></label>
+      <ImageField
+        name="logo_url"
+        bucket="brand-logos"
+        folder="brands"
+        label="Brand logo"
+        hint="PNG, JPEG, WebP or SVG up to 2 MB"
+        defaultValue={brand?.logo_url}
+      />
       <label className="check"><input type="checkbox" name="is_featured" defaultChecked={brand?.is_featured ?? false}/> Featured brand</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save brand"}</button>
     </form>
@@ -456,7 +467,14 @@ export function BannerForm({ banner }: {
         <label>Button text<input name="cta_text" defaultValue={banner?.cta_text ?? ""}/></label>
         <label>Button link<input name="cta_link" defaultValue={banner?.cta_link ?? ""}/></label>
       </div>
-      <label>Image URL<input name="image_url" defaultValue={banner?.image_url ?? ""}/></label>
+      <ImageField
+        name="image_url"
+        bucket="banners"
+        folder="banners"
+        label="Banner image"
+        hint="PNG, JPEG, WebP or AVIF up to 8 MB"
+        defaultValue={banner?.image_url}
+      />
       <label className="check"><input type="checkbox" name="is_active" defaultChecked={banner?.is_active ?? true}/> Active</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save banner"}</button>
     </form>

@@ -6,3 +6,6 @@ tsconfig.tsbuildinfo
 
 # Real secrets live in .env / .env.local and must never be committed.
 .env
+
+# Isolated build output (NEXT_DIST_DIR), never committed.
+.next-*
