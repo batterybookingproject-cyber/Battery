@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { uploadInlineImage, type InlineBucket } from "@/lib/admin/media-actions";
 
 /**
@@ -31,6 +31,19 @@ export function ImageField({
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  // React resets a form after a successful action, which clears the native
+  // inputs beside this one but not React state — the picked image would stay
+  // behind and be silently reused by the next record entered into the same
+  // form. Following the form's own reset event keeps this field honest.
+  useEffect(() => {
+    const form = root.current?.closest("form");
+    if (!form) return;
+    const onReset = () => { setUrl(defaultValue ?? ""); setError(""); };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [defaultValue]);
 
   function choose(file: File | undefined) {
     if (!file) return;
@@ -50,7 +63,7 @@ export function ImageField({
   }
 
   return (
-    <div className="image-field">
+    <div className="image-field" ref={root}>
       <span className="image-field-label">{label}</span>
 
       {/* What the surrounding form actually submits. */}

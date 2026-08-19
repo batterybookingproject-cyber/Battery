@@ -128,10 +128,15 @@ export async function AdminCategories() {
       ? <AdminEmpty title="No categories" hint="Add your first category below."/>
       : (
         <div className="admin-panel">
-          <div className="data-table full-table">
-            <div className="data-row labels"><span>Name</span><span>Slug</span><span>Parent</span><span>Order</span><span>Visible</span></div>
+          <div className="data-table full-table category-table">
+            <div className="data-row labels"><span>Image</span><span>Name</span><span>Slug</span><span>Parent</span><span>Order</span><span>Visible</span></div>
             {categories.map(c => (
               <div className="data-row" key={c.id}>
+                <span>
+                  {c.image_url
+                    ? <img className="image-thumb" src={c.image_url} alt="" width={40} height={32}/>
+                    : <i className="thumb-empty" aria-hidden="true"/>}
+                </span>
                 <span>{c.name}</span><span>{c.slug}</span>
                 <span>{c.parent_id ? byId.get(c.parent_id) ?? "—" : "Top level"}</span>
                 <span>{c.sort_order}</span>
