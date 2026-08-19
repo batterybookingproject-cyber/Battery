@@ -10,7 +10,7 @@ import {
   saveCmsPage, saveFaq, saveBanner, type CatalogState,
 } from "@/lib/admin/catalog-actions";
 import type { EditableProduct } from "@/lib/admin/catalog-queries";
-import { ImageField } from "@/components/admin/image-field";
+import { ImageField, useSavedCount } from "@/components/admin/image-field";
 
 const EMPTY: CatalogState = {};
 
@@ -237,6 +237,7 @@ export function CategoryForm({ category, parents }: {
   parents: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState(saveCategory, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
@@ -254,6 +255,7 @@ export function CategoryForm({ category, parents }: {
       <label>Description<textarea name="description" rows={2} defaultValue={category?.description ?? ""}/></label>
       <label>Sort order<input name="sort_order" type="number" defaultValue={category?.sort_order ?? 0}/></label>
       <ImageField
+        key={category?.id ?? `new-${saves}`}
         name="image_url"
         bucket="banners"
         folder="categories"
@@ -271,6 +273,7 @@ export function BrandForm({ brand }: {
   brand?: { id: string; name: string; slug: string; description: string | null; logo_url: string | null; is_featured: boolean; sort_order: number };
 }) {
   const [state, action, pending] = useActionState(saveBrand, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
@@ -282,6 +285,7 @@ export function BrandForm({ brand }: {
       <label>Description<textarea name="description" rows={2} defaultValue={brand?.description ?? ""}/></label>
       <label>Sort order<input name="sort_order" type="number" defaultValue={brand?.sort_order ?? 0}/></label>
       <ImageField
+        key={brand?.id ?? `new-${saves}`}
         name="logo_url"
         bucket="brand-logos"
         folder="brands"
@@ -446,6 +450,7 @@ export function BannerForm({ banner }: {
   banner?: { id: string; placement: string; heading: string | null; subheading: string | null; cta_text: string | null; cta_link: string | null; image_url: string | null; sort_order: number; is_active: boolean };
 }) {
   const [state, action, pending] = useActionState(saveBanner, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
@@ -468,6 +473,7 @@ export function BannerForm({ banner }: {
         <label>Button link<input name="cta_link" defaultValue={banner?.cta_link ?? ""}/></label>
       </div>
       <ImageField
+        key={banner?.id ?? `new-${saves}`}
         name="image_url"
         bucket="banners"
         folder="banners"

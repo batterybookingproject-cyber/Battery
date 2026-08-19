@@ -4,6 +4,32 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { uploadInlineImage, type InlineBucket } from "@/lib/admin/media-actions";
 
 /**
+ * Counts successful saves, for use as part of a `key` on fields that hold their
+ * own state.
+ *
+ * React clears the native inputs after an action, but a component holding a
+ * value in useState keeps it, so a picked image would carry over into the next
+ * record typed into the same blank form. Changing the key remounts the field,
+ * which is deterministic — unlike depending on the form's reset event, which
+ * proved unreliable in practice.
+ *
+ * It deliberately only counts saves that succeeded: incrementing on a failed
+ * save would throw away an upload the person still needs after fixing, say, a
+ * missing name.
+ */
+export function useSavedCount(pending: boolean, saved: boolean): number {
+  const [count, setCount] = useState(0);
+  const wasPending = useRef(false);
+
+  useEffect(() => {
+    if (wasPending.current && !pending && saved) setCount(n => n + 1);
+    wasPending.current = pending;
+  }, [pending, saved]);
+
+  return count;
+}
+
+/**
  * A single-image field that uploads to Supabase Storage instead of asking for
  * a pasted URL.
  *
@@ -33,10 +59,9 @@ export function ImageField({
   const picker = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
-  // React resets a form after a successful action, which clears the native
-  // inputs beside this one but not React state — the picked image would stay
-  // behind and be silently reused by the next record entered into the same
-  // form. Following the form's own reset event keeps this field honest.
+  // Secondary safeguard, for an explicit form reset. Clearing after a save is
+  // handled by the caller changing this component's key (see useSavedCount) —
+  // React's post-action reset did not reliably clear this field on its own.
   useEffect(() => {
     const form = root.current?.closest("form");
     if (!form) return;
