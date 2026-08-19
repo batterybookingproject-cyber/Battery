@@ -91,7 +91,10 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           <div className="model-picker">
             {make.models.filter(item => `${item.name} ${item.fuel}`.toLowerCase().includes(term)).map(item => <button key={modelKeyOf(item)} onClick={() => chooseModel(item)}>
               <div><b>{item.name}</b><small>{item.fuel} · {item.years}</small></div>
-              <em>{groupSpec[item.group].split(" · ")[0]}</em>
+              {/* groupSpec is built from products, so a vehicle whose battery
+                  is not stocked yet has no entry — the group code still tells
+                  the customer something useful. */}
+              <em>{groupSpec[item.group]?.split(" · ")[0] ?? item.group}</em>
               <Icon name="chevron" size={17}/>
             </button>)}
           </div>
@@ -101,15 +104,27 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
 
         {stage === 4 && config && make && model && <>
           <Eyebrow>YOUR MATCHES</Eyebrow>
-          <h2>{matches.length} batteries fit your {make.name} {model.name}.</h2>
+          <h2>
+            {matches.length === 0
+              ? `No batteries in stock for your ${make.name} ${model.name} yet.`
+              : `${matches.length} ${matches.length === 1 ? "battery fits" : "batteries fit"} your ${make.name} ${model.name}.`}
+          </h2>
           <div className="fitment-summary">
             <span><Icon name="check" size={17}/></span>
             <div>
               <b>{make.name} {model.name} · {model.fuel}</b>
-              <small>{model.years} · needs {groupSpec[model.group]}</small>
+              <small>{model.years} · needs {groupSpec[model.group] ?? `a ${model.group} battery`}</small>
             </div>
             <button className="reset-link" onClick={() => chooseMake(make.name)}>Change {config.modelStep.toLowerCase()}</button>
           </div>
+          {matches.length === 0 && (
+            <p className="finder-empty">
+              We know this vehicle takes a {model.group} battery, but nothing in that
+              size is listed yet. <Link href="/contact">Ask the power desk</Link> and we
+              will source one.
+            </p>
+          )}
+
           <div className="fitment-results">
             {matches.map(battery => <article className="fitment-card" key={battery.name}>
               <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}`}>
@@ -119,7 +134,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
               <div className="fitment-copy">
                 <small>{battery.brand}</small>
                 <h3>{battery.name}</h3>
-                <p>{groupSpec[battery.group]}</p>
+                {groupSpec[battery.group] && <p>{groupSpec[battery.group]}</p>}
                 <div className="fitment-facts">
                   <span><Icon name="check" size={12}/> Confirmed fit</span>
                   <span><Icon name="shield" size={12}/> {battery.warranty} warranty</span>
