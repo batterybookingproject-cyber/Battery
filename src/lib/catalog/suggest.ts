@@ -41,13 +41,18 @@ export async function getMenuData() {
 
   const supabase = await createClient();
   const [categories, brands] = await Promise.all([
-    supabase.from("categories").select("slug, name, parent_id")
+    supabase.from("categories").select("slug, name, parent_id, image_url")
       .eq("is_active", true).order("sort_order").limit(12),
     supabase.from("brands").select("slug, name").order("sort_order").limit(8),
   ]);
 
   return {
-    categories: (categories.data ?? []).map(c => ({ slug: c.slug, name: c.name })),
+    categories: (categories.data ?? []).map(c => ({
+      slug: c.slug,
+      name: c.name,
+      // The home page tiles fall back to a stock photo when this is empty.
+      imageUrl: c.image_url,
+    })),
     brands: brands.data ?? [],
   };
 }
