@@ -127,7 +127,8 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
 
           <div className="fitment-results">
             {matches.map(battery => <article className="fitment-card" key={battery.name}>
-              <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}${battery.image ? " has-photo" : ""}`}>
+              <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}${battery.image ? " has-photo" : ""}`}
+                style={battery.image ? { backgroundImage: `url(${encodeURI(battery.image)})` } : undefined}>
                 {battery.tag && <span>{battery.tag}</span>}
                 {battery.image
                   ? <img className="product-photo" src={battery.image} alt={battery.imageAlt} loading="lazy"/>

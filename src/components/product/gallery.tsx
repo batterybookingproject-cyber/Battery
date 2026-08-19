@@ -35,8 +35,13 @@ export function ProductGallery({
 
   return (
     <div>
+      {/* The photo is painted as a background as well as an <img>. The stock
+          artwork on these tiles has always been a CSS background and renders
+          reliably; the img carries the alt text. Same URL, so the browser
+          fetches it once. */}
       <button
         className={`product-main-art ${tone} gallery-main has-photo`}
+        style={{ backgroundImage: `url(${encodeURI(current.url)})` }}
         onClick={() => setZoomed(true)}
         aria-label="Open larger image"
       >

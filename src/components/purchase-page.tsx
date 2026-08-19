@@ -44,7 +44,8 @@ export async function PurchasePage({ page }: { page: string }) {
           {checkout ? <CheckoutForm/> : <>
             {cart.lines.map(line => (
               <div className="cart-item" key={line.variantId}>
-                <div className={`cart-image ${line.tone}${line.image ? " has-photo" : ""}`}>
+                <div className={`cart-image ${line.tone}${line.image ? " has-photo" : ""}`}
+                  style={line.image ? { backgroundImage: `url(${encodeURI(line.image)})` } : undefined}>
                   {line.image
                     ? <img className="product-photo" src={line.image} alt={line.title} loading="lazy"/>
                     : <BatteryVisual tone={line.tone} compact/>}
