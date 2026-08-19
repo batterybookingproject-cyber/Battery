@@ -7,7 +7,7 @@ import type { Suggestion } from "@/lib/catalog/suggest";
 import type { CartLine } from "@/lib/cart/queries";
 
 type MenuData = { categories: { slug: string; name: string }[]; brands: { slug: string; name: string }[] };
-type CartSummary = { count: number; total: string; lines: Pick<CartLine, "variantId" | "title" | "quantity" | "lineTotal" | "tone">[] };
+type CartSummary = { count: number; total: string; lines: Pick<CartLine, "variantId" | "title" | "quantity" | "lineTotal" | "tone" | "image">[] };
 
 /**
  * Sticky header: mega-menu, search overlay, live cart count and the mini-cart
@@ -195,6 +195,11 @@ function MiniCart({ cart, onClose }: { cart: CartSummary; onClose: () => void })
           <div className="drawer-lines">
             {cart.lines.map(line => (
               <div key={line.variantId}>
+                <span className={`drawer-thumb${line.image ? " has-photo" : ""}`}>
+                  {line.image
+                    ? <img className="product-photo" src={line.image} alt="" loading="lazy"/>
+                    : <Icon name="bolt" size={18}/>}
+                </span>
                 <div><b>{line.title}</b><small>Qty {line.quantity}</small></div>
                 <span>{line.lineTotal.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}</span>
               </div>

@@ -32,6 +32,7 @@ export async function StoreShell({ children, admin = false }: { children: ReactN
         lines: cart.lines.map(l => ({
           variantId: l.variantId, title: l.title,
           quantity: l.quantity, lineTotal: l.lineTotal, tone: l.tone,
+          image: l.image,
         })),
       }}
     />

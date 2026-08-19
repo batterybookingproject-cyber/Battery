@@ -35,18 +35,16 @@ export function ProductGallery({
 
   return (
     <div>
-      {/* The photo is painted as a background as well as an <img>. The stock
-          artwork on these tiles has always been a CSS background and renders
-          reliably; the img carries the alt text. Same URL, so the browser
-          fetches it once. */}
+      {/* The photo is an ordinary in-flow image filling the button, which is
+          exactly how the thumbnails below render. An absolutely positioned
+          version of this same image did not paint here, while the thumbnails
+          on the same page always did. */}
       <button
-        className={`product-main-art ${tone} gallery-main has-photo`}
-        style={{ backgroundImage: `url(${encodeURI(current.url)})` }}
+        className="gallery-main has-photo"
         onClick={() => setZoomed(true)}
         aria-label="Open larger image"
       >
         <img className="gallery-photo" src={current.url} alt={current.alt || title}/>
-        <span><Icon name="search" size={13}/> Tap to zoom</span>
       </button>
 
       {images.length > 1 && (
