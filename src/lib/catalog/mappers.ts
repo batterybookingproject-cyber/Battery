@@ -131,10 +131,13 @@ export function toProduct(row: ProductRow): Product {
 }
 
 export function toFitBattery(row: ProductRow): FitBattery {
+  const photo = primaryImage(row.product_images);
   return {
     name: row.title,
     brand: row.brands?.name ?? "",
     group: fitmentGroupOf(row.product_specifications),
+    image: photo?.url ?? null,
+    imageAlt: photo?.alt_text || row.title,
     price: row.price,
     mrp: row.compare_at_price ?? row.price,
     warranty: `${row.warranty_months} months`,

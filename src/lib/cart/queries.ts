@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
+import { primaryImage } from "@/lib/catalog/mappers";
 import {
   calculateTotals, priceLine,
   type CouponRule, type OrderTotals, type PricedLine, type ShippingRule,
@@ -17,6 +18,8 @@ export type CartLine = PricedLine & {
   warrantyMonths: number;
   tone: string;
   stock: number;
+  /** Primary uploaded photo, or null for the illustrated fallback. */
+  image: string | null;
 };
 
 export type Cart = {
@@ -60,6 +63,7 @@ type CartItemRow = {
       categories: { name: string } | null;
       tax_classes: { rate_percent: number } | null;
       product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];
+      product_images: { url: string; alt_text: string | null; is_primary: boolean; sort_order: number }[];
     } | null;
   } | null;
 };
@@ -72,7 +76,8 @@ const CART_SELECT = `
       id, slug, title, tone, warranty_months, is_hazmat, core_charge,
       categories ( name ),
       tax_classes ( rate_percent ),
-      product_specifications ( spec_key, spec_value, spec_unit )
+      product_specifications ( spec_key, spec_value, spec_unit ),
+      product_images ( url, alt_text, is_primary, sort_order )
     )
   )
 `;
@@ -171,6 +176,7 @@ export async function getCart(): Promise<Cart> {
       warrantyMonths: product.warranty_months,
       tone: product.tone,
       stock: variant.stock_quantity,
+      image: primaryImage(product.product_images)?.url ?? null,
     }];
   });
 

@@ -12,6 +12,9 @@ export type FitMake = { name: string; models: FitModel[] };
 export type FitBattery = {
   name: string; brand: string; group: string;
   price: number; mrp: number; warranty: string; tone: string; tag?: string;
+  /** Primary uploaded photo. Null falls back to the illustrated battery. */
+  image: string | null;
+  imageAlt: string;
 };
 
 /** Collection slug -> finder category, used to lock the finder on a listing page. */
