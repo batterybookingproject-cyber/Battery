@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
 import { primaryImage } from "@/lib/catalog/mappers";
 import {
-  calculateTotals, priceLine,
+  calculateTotals, priceLine, exchangeSavings,
   type CouponRule, type OrderTotals, type PricedLine, type ShippingRule,
 } from "./pricing";
 
@@ -26,6 +26,10 @@ export type Cart = {
   id: string | null;
   lines: CartLine[];
   totals: OrderTotals;
+  /** Customer is returning an old battery, so core charges are waived. */
+  exchangeOldBattery: boolean;
+  /** What the exchange saves, or would save if switched on. */
+  exchangeSavings: number;
   itemCount: number;
   /** Formatted for display, so components do not repeat the formatting. */
   display: { subtotal: string; discount: string; shipping: string; tax: string; total: string };
@@ -39,6 +43,7 @@ export const EMPTY_TOTALS: OrderTotals = {
 export function emptyCart(): Cart {
   return {
     id: null, lines: [], totals: EMPTY_TOTALS, itemCount: 0,
+    exchangeOldBattery: false, exchangeSavings: 0,
     display: { subtotal: inr(0), discount: inr(0), shipping: "Free", tax: inr(0), total: inr(0) },
   };
 }
@@ -145,13 +150,14 @@ export async function getCart(): Promise<Cart> {
   if (!user && !token) return emptyCart();
 
   const { data: cart } = user
-    ? await supabase.from("carts").select("id, coupon_code").eq("user_id", user.id).maybeSingle()
-    : await supabase.from("carts").select("id, coupon_code").eq("session_token", token!).maybeSingle();
+    ? await supabase.from("carts").select("id, coupon_code, exchange_old_battery").eq("user_id", user.id).maybeSingle()
+    : await supabase.from("carts").select("id, coupon_code, exchange_old_battery").eq("session_token", token!).maybeSingle();
 
   if (!cart) return emptyCart();
 
   const { data: items } = await supabase.from("cart_items").select(CART_SELECT).eq("cart_id", cart.id);
   const rows = (items ?? []) as unknown as CartItemRow[];
+  const exchange = cart.exchange_old_battery ?? false;
 
   const lines: CartLine[] = rows.flatMap(row => {
     const variant = row.product_variants;
@@ -168,7 +174,7 @@ export async function getCart(): Promise<Cart> {
         taxRate: product.tax_classes?.rate_percent ?? 0,
         coreCharge: product.core_charge ?? 0,
         isHazmat: product.is_hazmat,
-      }),
+      }, exchange),
       slug: product.slug,
       variantName: variant.variant_name,
       category: product.categories?.name ?? "Battery",
@@ -191,6 +197,8 @@ export async function getCart(): Promise<Cart> {
     id: cart.id,
     lines,
     totals,
+    exchangeOldBattery: exchange,
+    exchangeSavings: exchangeSavings(lines),
     itemCount: lines.reduce((n, line) => n + line.quantity, 0),
     display: {
       subtotal: inr(totals.subtotal),

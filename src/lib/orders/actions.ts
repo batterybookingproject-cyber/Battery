@@ -120,7 +120,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
       unit_price: line.unitPrice,
       quantity: line.quantity,
       tax_rate: line.taxRate,
-      core_charge: line.coreCharge,
+      core_charge: cart.exchangeOldBattery ? 0 : line.coreCharge,
       line_total: line.lineTotal,
       warranty_months: line.warrantyMonths,
     })),
@@ -323,7 +323,8 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
     order_id: order.id, product_id: line.productId, variant_id: line.variantId,
     title: line.title, sku: line.sku, variant_name: line.variantName,
     unit_price: line.unitPrice, quantity: line.quantity, tax_rate: line.taxRate,
-    core_charge: line.coreCharge, line_total: line.lineTotal, warranty_months: line.warrantyMonths,
+    core_charge: cart.exchangeOldBattery ? 0 : line.coreCharge,
+    line_total: line.lineTotal, warranty_months: line.warrantyMonths,
   })));
 
   await clearCartFor(order.id);

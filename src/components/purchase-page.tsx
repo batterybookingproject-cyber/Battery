@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon, Eyebrow, Breadcrumb, BatteryVisual } from "@/components/ui";
 import { CheckoutForm } from "@/components/checkout-form";
-import { CartQuantity, RemoveLine, CouponForm } from "@/components/cart-line";
+import { CartQuantity, RemoveLine, CouponForm, ExchangeToggle } from "@/components/cart-line";
 import { getCart } from "@/lib/cart/queries";
 
 /** Cart, checkout and order tracking. */
@@ -59,11 +59,12 @@ export async function PurchasePage({ page }: { page: string }) {
                 <strong>{line.lineTotal.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}</strong>
               </div>
             ))}
-            <div className="exchange-box">
-              <span><Icon name="bolt"/></span>
-              <div><b>Have an old battery to exchange?</b><p>Receive a fair estimate before you pay.</p></div>
-              <Icon name="chevron" size={17}/>
-            </div>
+            {cart.exchangeSavings > 0 && (
+              <ExchangeToggle
+                exchanging={cart.exchangeOldBattery}
+                savings={cart.exchangeSavings.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}
+              />
+            )}
             <CouponForm applied={cart.totals.couponCode} error={cart.totals.couponError}/>
             <Link className="continue-shopping" href="/products">← Continue shopping</Link>
           </>}
@@ -75,6 +76,9 @@ export async function PurchasePage({ page }: { page: string }) {
           <div><span>Delivery &amp; installation</span><b className={cart.totals.shippingTotal > 0 ? "" : "green-text"}>{cart.display.shipping}</b></div>
           {cart.totals.discountTotal > 0 && (
             <div className="discount-line"><span>{cart.totals.couponCode ?? "Discount"}</span><b>{cart.display.discount}</b></div>
+          )}
+          {cart.exchangeOldBattery && cart.exchangeSavings > 0 && (
+            <div className="discount-line"><span>Old battery exchange</span><b>Applied</b></div>
           )}
           <hr/>
           <div className="total-line"><span>Total</span><strong>{cart.display.total}</strong></div>

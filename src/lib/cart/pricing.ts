@@ -51,8 +51,22 @@ export const round2 = (value: number) => Math.round((value + Number.EPSILON) * 1
 /** Razorpay works in the smallest currency unit. */
 export const toPaise = (rupees: number) => Math.round(rupees * 100);
 
-export function priceLine(line: Omit<PricedLine, "lineTotal">): PricedLine {
-  return { ...line, lineTotal: round2((line.unitPrice + line.coreCharge) * line.quantity) };
+/**
+ * A line's total, including the core charge unless an old battery is coming
+ * back. The charge stays on the line either way so the saving can be shown;
+ * only its contribution to the total changes.
+ */
+export function priceLine(
+  line: Omit<PricedLine, "lineTotal">,
+  exchangeOldBattery = false,
+): PricedLine {
+  const core = exchangeOldBattery ? 0 : line.coreCharge;
+  return { ...line, lineTotal: round2((line.unitPrice + core) * line.quantity) };
+}
+
+/** What the customer saves by returning old batteries, for display. */
+export function exchangeSavings(lines: PricedLine[]): number {
+  return round2(lines.reduce((sum, line) => sum + line.coreCharge * line.quantity, 0));
 }
 
 export function subtotalOf(lines: PricedLine[]): number {

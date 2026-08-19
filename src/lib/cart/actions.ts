@@ -186,3 +186,35 @@ export async function mergeGuestCart(userId: string): Promise<void> {
   store.delete(CART_COOKIE);
   revalidatePath("/cart");
 }
+
+/**
+ * Records whether the customer is handing back an old battery.
+ *
+ * Indian battery retail quotes both figures: the headline price assumes the
+ * old battery comes back, and a core charge applies when it does not. Until
+ * this existed every basket was silently priced the expensive way.
+ */
+export async function setBatteryExchange(_prev: CartActionState, formData: FormData): Promise<CartActionState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const exchange = String(formData.get("exchange") ?? "") === "yes";
+
+  const supabase = await createClient();
+  const cart = await resolveCart();
+  if (!cart) return { error: "Your cart has expired." };
+
+  const { error } = await supabase
+    .from("carts")
+    .update({ exchange_old_battery: exchange })
+    .eq("id", cart.id);
+
+  if (error) return { error: "Could not update the exchange." };
+
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
+  return {
+    message: exchange
+      ? "Exchange applied — the core charge has been removed."
+      : "Exchange removed — the core charge applies.",
+  };
+}
