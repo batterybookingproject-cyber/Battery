@@ -116,19 +116,6 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
         </label>
       </fieldset>
 
-      <fieldset>
-        <legend>Logistics</legend>
-        <div className="two-inputs">
-          <label>Weight (kg)<input name="weight_kg" type="number" step="0.001" min="0" defaultValue={product?.weight_kg ?? ""}/></label>
-          <label>Length (mm)<input name="length_mm" type="number" min="0" defaultValue={product?.length_mm ?? ""}/></label>
-        </div>
-        <div className="two-inputs">
-          <label>Width (mm)<input name="width_mm" type="number" min="0" defaultValue={product?.width_mm ?? ""}/></label>
-          <label>Height (mm)<input name="height_mm" type="number" min="0" defaultValue={product?.height_mm ?? ""}/></label>
-        </div>
-        <label className="check"><input type="checkbox" name="is_hazmat" defaultChecked={product?.is_hazmat ?? false}/> Hazardous goods (surcharge and courier restrictions apply)</label>
-      </fieldset>
-
       {!product && (
         <fieldset>
           <legend>Opening stock</legend>

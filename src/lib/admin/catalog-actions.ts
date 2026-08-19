@@ -93,11 +93,12 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     cost: num(formData, "cost"),
     core_charge: num(formData, "core_charge") ?? 0,
     warranty_months: parsed.data.warranty_months,
-    weight_kg: num(formData, "weight_kg"),
-    length_mm: num(formData, "length_mm"),
-    width_mm: num(formData, "width_mm"),
-    height_mm: num(formData, "height_mm"),
-    is_hazmat: flag(formData, "is_hazmat"),
+    // Shipping dimensions and the hazmat flag are no longer part of this form.
+    // They are deliberately absent from this payload rather than read from a
+    // field that no longer exists: num() would return null and flag() would
+    // return false, so every save would quietly erase whatever was already
+    // stored — and is_hazmat still drives the hazmat surcharge in
+    // lib/cart/pricing.ts. Omitting the keys leaves existing values untouched.
     is_featured: flag(formData, "is_featured"),
     tone: parsed.data.tone,
     badge: text(formData, "badge") || null,
