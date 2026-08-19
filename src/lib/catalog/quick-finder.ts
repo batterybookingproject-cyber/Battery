@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
+import { FITMENT_SPEC_KEYS } from "@/lib/catalog/mappers";
 import type { Enums } from "@/types/database";
 
 /**
@@ -94,7 +95,7 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
         product_specifications ( spec_key, spec_value, spec_unit )
       )
     `)
-    .eq("spec_key", "Fitment group")
+    .in("spec_key", [...FITMENT_SPEC_KEYS])
     .eq("spec_value", group)
     .eq("products.status", "active")
     .limit(limit);
@@ -109,10 +110,15 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
     } | null;
   };
 
+  // A product carrying both "Fitment group" and "Case" matches twice, so the
+  // same battery would otherwise be listed once per spec row.
+  const seen = new Set<string>();
+
   return ((data ?? []) as unknown as Row[])
     .flatMap(row => {
       const p = row.products;
-      if (!p) return [];
+      if (!p || seen.has(p.slug)) return [];
+      seen.add(p.slug);
 
       const capacitySpec = p.product_specifications.find(s => s.spec_key === "Capacity");
       const capacity = capacitySpec

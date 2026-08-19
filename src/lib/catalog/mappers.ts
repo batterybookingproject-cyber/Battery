@@ -62,6 +62,28 @@ export function categoryLabel(name: string | null | undefined): string {
   return name.replace(/\bBatteries\b/, "battery").replace(/\bBattery\b/, "battery");
 }
 
+/**
+ * Spec keys that carry a battery's fitment group, in priority order.
+ *
+ * "Fitment group" is the explicit one, but in battery retail the case type is
+ * the same value — a DIN65 battery has case DIN65 and fits the DIN65 group —
+ * and "Case" is the field people naturally fill in. Reading both means a
+ * correctly described product cannot silently fail to match a vehicle.
+ */
+export const FITMENT_SPEC_KEYS = ["Fitment group", "Case"] as const;
+
+/**
+ * The fitment group a product belongs to, upper-cased to match vehicles, which
+ * are normalised on save and on CSV import.
+ */
+export function fitmentGroupOf(specs: SpecRow[]): string {
+  for (const key of FITMENT_SPEC_KEYS) {
+    const hit = specs.find(s => s.spec_key === key);
+    if (hit?.spec_value?.trim()) return hit.spec_value.trim().toUpperCase();
+  }
+  return "";
+}
+
 export function specValue(specs: SpecRow[], key: string): string | null {
   const hit = specs.find(s => s.spec_key === key);
   if (!hit) return null;
@@ -112,7 +134,7 @@ export function toFitBattery(row: ProductRow): FitBattery {
   return {
     name: row.title,
     brand: row.brands?.name ?? "",
-    group: specValue(row.product_specifications, "Fitment group") ?? "",
+    group: fitmentGroupOf(row.product_specifications),
     price: row.price,
     mrp: row.compare_at_price ?? row.price,
     warranty: `${row.warranty_months} months`,
@@ -171,7 +193,7 @@ export function toMakesByCategory(rows: VehicleRow[]): Record<string, FitMake[]>
 export function toGroupSpec(rows: ProductRow[]): Record<string, string> {
   const spec: Record<string, string> = {};
   for (const row of rows) {
-    const group = specValue(row.product_specifications, "Fitment group");
+    const group = fitmentGroupOf(row.product_specifications);
     if (group && row.short_description && !spec[group]) spec[group] = row.short_description;
   }
   return spec;

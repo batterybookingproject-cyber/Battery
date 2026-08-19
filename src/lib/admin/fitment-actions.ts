@@ -7,6 +7,7 @@ import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/con
 import { getSessionUser } from "@/lib/auth/session";
 import { CATALOGUE_ROLES } from "@/lib/auth/roles";
 import { recordAudit } from "./audit";
+import { FITMENT_SPEC_KEYS } from "@/lib/catalog/mappers";
 import type { Json } from "@/types/database";
 
 export type FitmentState = { error?: string; message?: string };
@@ -201,7 +202,7 @@ export async function rebuildFitmentLinks(_prev: FitmentState): Promise<FitmentS
 
   const [{ data: specs }, { data: vehicles }] = await Promise.all([
     supabase.from("product_specifications")
-      .select("product_id, spec_value").eq("spec_key", "Fitment group"),
+      .select("product_id, spec_key, spec_value").in("spec_key", [...FITMENT_SPEC_KEYS]),
     supabase.from("vehicles").select("id, fitment_group"),
   ]);
 
@@ -214,15 +215,26 @@ export async function rebuildFitmentLinks(_prev: FitmentState): Promise<FitmentS
     byGroup.set(v.fitment_group, list);
   }
 
+  // A product may carry both keys. Prefer the explicit one so a deliberate
+  // "Fitment group" always beats a "Case" that happens to differ.
+  const groupByProduct = new Map<string, string>();
+  for (const key of FITMENT_SPEC_KEYS) {
+    for (const spec of specs) {
+      if (spec.spec_key !== key) continue;
+      const value = spec.spec_value?.trim().toUpperCase();
+      if (value && !groupByProduct.has(spec.product_id)) groupByProduct.set(spec.product_id, value);
+    }
+  }
+
   const pairs: { product_id: string; vehicle_id: string }[] = [];
-  for (const spec of specs) {
-    for (const vehicleId of byGroup.get(spec.spec_value) ?? []) {
-      pairs.push({ product_id: spec.product_id, vehicle_id: vehicleId });
+  for (const [productId, group] of groupByProduct) {
+    for (const vehicleId of byGroup.get(group) ?? []) {
+      pairs.push({ product_id: productId, vehicle_id: vehicleId });
     }
   }
 
   if (pairs.length === 0) {
-    return { error: "No matches. Give products a “Fitment group” specification first." };
+    return { error: "No matches. Give products a “Fitment group” or “Case” specification that matches a vehicle." };
   }
 
   // Insert in batches: a single statement with thousands of rows is fragile.
