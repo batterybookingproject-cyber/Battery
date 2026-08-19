@@ -168,10 +168,15 @@ export async function AdminBrands() {
       ? <AdminEmpty title="No brands" hint="Add your first brand below."/>
       : (
         <div className="admin-panel">
-          <div className="data-table">
-            <div className="data-row labels"><span>Name</span><span>Slug</span><span>Featured</span><span>Order</span></div>
+          <div className="data-table brand-table">
+            <div className="data-row labels"><span>Logo</span><span>Name</span><span>Slug</span><span>Featured</span><span>Order</span></div>
             {brands.map(b => (
               <div className="data-row" key={b.id}>
+                <span>
+                  {b.logo_url
+                    ? <img className="logo-thumb" src={b.logo_url} alt="" width={40} height={32}/>
+                    : <i className="thumb-empty" aria-hidden="true"/>}
+                </span>
                 <span>{b.name}</span><span>{b.slug}</span>
                 <span>{b.is_featured ? "yes" : "no"}</span><span>{b.sort_order}</span>
               </div>
