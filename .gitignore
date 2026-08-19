@@ -3,3 +3,6 @@ node_modules/
 tsconfig.tsbuildinfo
 .env*.local
 
+
+# Real secrets live in .env / .env.local and must never be committed.
+.env

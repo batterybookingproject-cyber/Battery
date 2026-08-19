@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
+import { isStaff } from "@/lib/auth/roles";
 
 export type AuthState = { error?: string; message?: string };
 
@@ -67,6 +68,51 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 
   revalidatePath("/", "layout");
   redirect(safeNext(formData.get("next")));
+}
+
+/**
+ * Back-office sign in (documentation section 12.2).
+ *
+ * Authenticating is not enough here: a plain customer has valid credentials but
+ * no business in the admin panel, so the profile role is checked before the
+ * session is allowed to stand. Failing that check signs them back out rather
+ * than leaving a half-privileged session behind, which would otherwise bounce
+ * them between /admin and /account on every navigation.
+ */
+export async function signInToAdmin(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const parsed = signInSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+
+  if (!await checkRateLimit("login", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error || !data.user) {
+    return { error: "That email and password combination did not work." };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, status")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  if (profile?.status !== "active" || !isStaff(profile.role)) {
+    await supabase.auth.signOut();
+    // Same wording as a bad password: whether an address belongs to a staff
+    // member is not something an anonymous visitor should be able to probe.
+    return { error: "That email and password combination did not work." };
+  }
+
+  revalidatePath("/", "layout");
+
+  const next = safeNext(formData.get("next"));
+  redirect(next.startsWith("/admin") ? next : "/admin");
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {

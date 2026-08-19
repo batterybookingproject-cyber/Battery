@@ -69,7 +69,15 @@ export const GUEST_ONLY_PATHS = ["/login", "/register", "/forgot-password"];
 export const requiresAuth = (pathname: string) =>
   PROTECTED_PREFIXES.some(p => pathname === p || pathname.startsWith(p + "/"));
 
+/**
+ * The back-office sign-in screen. It lives under /admin so it inherits the
+ * admin chrome, but it must stay reachable while signed out — otherwise the
+ * guard below would redirect it to itself forever.
+ */
+export const ADMIN_LOGIN_PATH = "/admin/login";
+
 export const isAdminPath = (pathname: string) =>
-  pathname === "/admin" || pathname.startsWith("/admin/");
+  pathname !== ADMIN_LOGIN_PATH &&
+  (pathname === "/admin" || pathname.startsWith("/admin/"));
 
 export const isGuestOnly = (pathname: string) => GUEST_ONLY_PATHS.includes(pathname);
