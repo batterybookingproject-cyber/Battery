@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Icon } from "@/components/ui";
 import {
   saveVehicle, deleteVehicle, importVehicles, rebuildFitmentLinks, type FitmentState,
@@ -173,6 +173,48 @@ export function ImageControls({ productId, imageId, isPrimary }: {
           {removing ? "…" : "Remove"}
         </button>
       </form>
+    </div>
+  );
+}
+
+/**
+ * One vehicle in the list, with its editor.
+ *
+ * The editor is a direct child of the grid row spanning every column, rather
+ * than living inside the last cell. Nested in a cell its width counted towards
+ * that column's track, which stretched it and crushed make, model and variant
+ * into an unreadable strip while editing.
+ */
+export function EditableVehicleRow({ vehicle, groups }: { vehicle: VehicleRow; groups: string[] }) {
+  const [open, setOpen] = useState(false);
+  const years = vehicle.year_from && vehicle.year_to
+    ? `${vehicle.year_from}–${vehicle.year_to}`
+    : "—";
+
+  return (
+    <div className={`data-row${open ? " is-editing" : ""}`}>
+      <span>{vehicle.make}</span>
+      <span>{vehicle.model}</span>
+      <span>{vehicle.variant ?? "—"}</span>
+      <span>{years}</span>
+      <span>
+        {vehicle.fitment_group}
+        <button
+          type="button"
+          className="button button-light row-edit"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+        >
+          {open ? "Close" : "Edit"}
+        </button>
+        <DeleteVehicle vehicleId={vehicle.id}/>
+      </span>
+
+      {open && (
+        <div className="row-editor">
+          <VehicleForm vehicle={vehicle} groups={groups}/>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { AdminShell, AdminEmpty } from "./shell";
-import { VehicleForm, DeleteVehicle, VehicleImport, RebuildLinks, type VehicleRow } from "./fitment-forms";
+import {
+  VehicleForm, VehicleImport, RebuildLinks, EditableVehicleRow, type VehicleRow,
+} from "./fitment-forms";
 import { Expandable } from "./catalog-forms";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -101,17 +103,7 @@ export async function AdminFitment() {
               <span>Make</span><span>Model</span><span>Variant</span><span>Years</span><span>Group</span>
             </div>
             {list.map(v => (
-              <div className="data-row" key={v.id}>
-                <span>{v.make}</span>
-                <span>{v.model}</span>
-                <span>{v.variant ?? "—"}</span>
-                <span>{v.year_from && v.year_to ? `${v.year_from}–${v.year_to}` : "—"}</span>
-                <span>
-                  {v.fitment_group}
-                  <Expandable label="Edit"><VehicleForm vehicle={v} groups={groups}/></Expandable>
-                  <DeleteVehicle vehicleId={v.id}/>
-                </span>
-              </div>
+              <EditableVehicleRow vehicle={v} groups={groups} key={v.id}/>
             ))}
           </div>
         </div>
