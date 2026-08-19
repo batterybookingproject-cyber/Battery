@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { Icon, BatteryVisual } from "@/components/ui";
 
@@ -8,7 +7,12 @@ import { Icon, BatteryVisual } from "@/components/ui";
  * Product gallery with thumbnails and a lightbox (documentation section 8.2).
  *
  * Falls back to the illustrated battery when a product has no uploaded
- * photography, which is the state of the seeded catalogue today.
+ * photography.
+ *
+ * Plain <img> rather than next/image, matching the product cards and the admin
+ * thumbnails. The optimiser adds a dev-only round trip and a srcset/sizes
+ * negotiation for what is a single already-sized photo, and it was the one
+ * place in the app still using it.
  */
 export function ProductGallery({
   images, tone, title,
@@ -32,11 +36,11 @@ export function ProductGallery({
   return (
     <div>
       <button
-        className={`product-main-art ${tone} gallery-main`}
+        className={`product-main-art ${tone} gallery-main has-photo`}
         onClick={() => setZoomed(true)}
         aria-label="Open larger image"
       >
-        <Image src={current.url} alt={current.alt || title} fill sizes="(max-width: 700px) 100vw, 560px" style={{ objectFit: "cover" }} priority/>
+        <img className="gallery-photo" src={current.url} alt={current.alt || title}/>
         <span><Icon name="search" size={13}/> Tap to zoom</span>
       </button>
 
@@ -50,7 +54,7 @@ export function ProductGallery({
               aria-label={`View image ${i + 1}`}
               aria-current={i === active}
             >
-              <Image src={image.url} alt="" width={63} height={55} style={{ objectFit: "cover" }}/>
+              <img src={image.url} alt="" width={63} height={55}/>
             </button>
           ))}
         </div>
@@ -62,8 +66,7 @@ export function ProductGallery({
           <button className="lightbox-close" onClick={() => setZoomed(false)} aria-label="Close">
             <Icon name="close" size={18}/>
           </button>
-          <Image src={current.url} alt={current.alt || title} width={1200} height={1200}
-            style={{ objectFit: "contain", width: "min(92vw, 900px)", height: "auto" }}/>
+          <img className="lightbox-photo" src={current.url} alt={current.alt || title}/>
         </div>
       )}
     </div>
