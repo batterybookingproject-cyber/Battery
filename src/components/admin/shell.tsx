@@ -4,7 +4,8 @@ import { Icon, Logo, Eyebrow } from "@/components/ui";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getSessionUser } from "@/lib/auth/session";
 import { rolesForAdminPath, type UserRole } from "@/lib/auth/roles";
-import { ADMIN_NAV } from "@/lib/admin/nav";
+import { ADMIN_NAV_GROUPS } from "@/lib/admin/nav";
+import { signOutFromAdmin } from "@/lib/auth/actions";
 import { OrderAlerts } from "@/components/admin/realtime";
 
 
@@ -24,24 +25,47 @@ export async function AdminShell({
   const role = (user?.profile?.role ?? null) as UserRole | null;
   const name = user?.profile?.full_name || user?.email || "Voltloop admin";
 
-  const nav = role
-    ? ADMIN_NAV.filter(item => rolesForAdminPath(item.href).includes(role))
-    : ADMIN_NAV;
+  // Groups keep their order, but a group whose every module is closed to
+  // this role disappears rather than leaving an empty heading behind.
+  const groups = ADMIN_NAV_GROUPS
+    .map(group => ({
+      ...group,
+      items: role
+        ? group.items.filter(item => rolesForAdminPath(item.href).includes(role))
+        : group.items,
+    }))
+    .filter(group => group.items.length > 0);
 
   return <div className="admin-app">
     <aside className="admin-sidebar">
       <Logo/>
       <span className="admin-workspace">VOLTLOOP · ADMIN</span>
       <nav>
-        {nav.map(item => (
-          <Link className={item.label === title ? "active" : ""} href={item.href} key={item.href}>
-            {item.label}
-          </Link>
+        {groups.map(group => (
+          <div className="admin-nav-group" key={group.title}>
+            <span className="admin-nav-title">{group.title}</span>
+            {group.items.map((item, i) => (
+              <Link
+                className={(item.activeTitle ?? item.label) === title ? "active" : ""}
+                href={item.href}
+                key={item.href}
+                title={item.hint}
+              >
+                {group.numbered && <i className="admin-nav-step">{i + 1}</i>}
+                {item.label}
+              </Link>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="admin-profile">
         <span>{monogram(name)}</span>
         <div><b>{name}</b><small>{(role ?? "not signed in").replace(/_/g, " ")}</small></div>
+        {user && (
+          <form action={signOutFromAdmin}>
+            <button className="admin-signout" type="submit">Sign out</button>
+          </form>
+        )}
       </div>
     </aside>
 

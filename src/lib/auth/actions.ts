@@ -217,3 +217,19 @@ export async function signOut(): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+/**
+ * Sign out of the back office.
+ *
+ * Same as signOut but returns to the admin sign-in screen rather than the
+ * storefront, since that is where a staff member wants to end up — and it is
+ * the only route that shows the 'you have been signed out' notice.
+ */
+export async function signOutFromAdmin(): Promise<void> {
+  if (isSupabaseConfigured) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin/login?error=signedout");
+}
