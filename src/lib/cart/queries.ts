@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
 import { primaryImage } from "@/lib/catalog/mappers";
 import {
@@ -88,7 +88,9 @@ const CART_SELECT = `
 `;
 
 /** The shipping rule used for quoting. Bengaluru is the default zone. */
-async function loadShippingRule(supabase: Awaited<ReturnType<typeof createClient>>): Promise<ShippingRule | null> {
+async function loadShippingRule(
+  supabase: Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createServiceRoleClient>,
+): Promise<ShippingRule | null> {
   const { data } = await supabase
     .from("shipping_rates")
     .select("amount, free_above_value, hazmat_surcharge, shipping_zones!inner ( name, is_active )")
@@ -137,25 +139,45 @@ function specOf(specs: { spec_key: string; spec_value: string; spec_unit: string
 }
 
 /**
+ * The client cart operations should use, and who is asking.
+ *
+ * Signed in, the cookie client: RLS enforces ownership on every read and write,
+ * so nothing here has to be trusted.
+ *
+ * A guest has no auth.uid() for a policy to match, and the carts policies in
+ * migration 0008 deliberately grant anon nothing — guest carts were always
+ * meant to be handled server side. The session token lives in an httpOnly
+ * cookie the browser cannot read or set, so the server decides which cart is
+ * reachable; the service role only carries that decision out.
+ */
+export async function cartAccess() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) return { db: supabase, user, token: null as string | null };
+
+  const token = await readCartToken();
+  const admin = hasServiceRole ? createServiceRoleClient() : null;
+  return { db: admin ?? supabase, user: null, token };
+}
+
+/**
  * The current cart with priced lines and totals.
  * Returns an empty cart when Supabase is not configured yet.
  */
 export async function getCart(): Promise<Cart> {
   if (!isSupabaseConfigured) return emptyCart();
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const token = await readCartToken();
+  const { db, user, token } = await cartAccess();
 
   if (!user && !token) return emptyCart();
 
   const { data: cart } = user
-    ? await supabase.from("carts").select("id, coupon_code, exchange_old_battery").eq("user_id", user.id).maybeSingle()
-    : await supabase.from("carts").select("id, coupon_code, exchange_old_battery").eq("session_token", token!).maybeSingle();
+    ? await db.from("carts").select("id, coupon_code, exchange_old_battery").eq("user_id", user.id).maybeSingle()
+    : await db.from("carts").select("id, coupon_code, exchange_old_battery").eq("session_token", token!).maybeSingle();
 
   if (!cart) return emptyCart();
 
-  const { data: items } = await supabase.from("cart_items").select(CART_SELECT).eq("cart_id", cart.id);
+  const { data: items } = await db.from("cart_items").select(CART_SELECT).eq("cart_id", cart.id);
   const rows = (items ?? []) as unknown as CartItemRow[];
   const exchange = cart.exchange_old_battery ?? false;
 
@@ -188,7 +210,7 @@ export async function getCart(): Promise<Cart> {
 
   const [coupon, shipping] = await Promise.all([
     loadCouponRule(cart.coupon_code),
-    loadShippingRule(supabase),
+    loadShippingRule(db),
   ]);
 
   const totals = calculateTotals(lines, coupon, shipping);

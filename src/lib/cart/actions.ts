@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
-import { CART_COOKIE } from "./queries";
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
+import { CART_COOKIE, cartAccess } from "./queries";
 
 export type CartActionState = { error?: string; message?: string };
 
@@ -18,11 +18,28 @@ const quantity = z.coerce.number().int().min(0).max(20);
  * Signed-in users get a cart keyed to their id; guests get an httpOnly cookie
  * holding an unguessable token.
  */
+/**
+ * Service-role client for guest carts, or null when the key is absent.
+ *
+ * Returning null rather than throwing means a half-configured deployment shows
+ * "could not open a cart" instead of a 500 on every add-to-cart.
+ */
+function guestClient() {
+  if (!hasServiceRole) return null;
+  try {
+    return createServiceRoleClient();
+  } catch {
+    return null;
+  }
+}
+
 async function resolveCart(): Promise<{ id: string } | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const store = await cookies();
 
+  // Signed in: the cookie client, so RLS still enforces ownership on every
+  // read and write. Nothing here has to be trusted.
   if (user) {
     const { data: existing } = await supabase.from("carts").select("id").eq("user_id", user.id).maybeSingle();
     if (existing) return existing;
@@ -31,9 +48,17 @@ async function resolveCart(): Promise<{ id: string } | null> {
     return created ?? null;
   }
 
+  // Guest: there is no auth.uid() to match a policy against, so the carts
+  // policies in 0008 deliberately grant anon nothing at all and guest carts go
+  // through the service role instead. The token comes from an httpOnly cookie
+  // the browser cannot read or set, so the server — not the request — decides
+  // which cart is reachable.
+  const admin = guestClient();
+  if (!admin) return null;
+
   let token = store.get(CART_COOKIE)?.value;
   if (token) {
-    const { data: existing } = await supabase.from("carts").select("id").eq("session_token", token).maybeSingle();
+    const { data: existing } = await admin.from("carts").select("id").eq("session_token", token).maybeSingle();
     if (existing) return existing;
   }
 
@@ -46,7 +71,7 @@ async function resolveCart(): Promise<{ id: string } | null> {
     maxAge: 60 * 60 * 24 * 30,
   });
 
-  const { data: created } = await supabase
+  const { data: created } = await admin
     .from("carts").insert({ session_token: token }).select("id").maybeSingle();
   return created ?? null;
 }
@@ -59,7 +84,10 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   if (!parsedVariant.success) return { error: "That product is no longer available." };
   const qty = Math.max(1, parsedQty.success ? parsedQty.data : 1);
 
+  // The catalogue is world-readable, so the price lookup uses the ordinary
+  // client; the cart writes below need whichever client owns this cart.
   const supabase = await createClient();
+  const { db } = await cartAccess();
 
   // Price is captured from the catalogue, never from the form — otherwise the
   // browser could name its own price.
@@ -75,15 +103,15 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   const cart = await resolveCart();
   if (!cart) return { error: "Could not open a cart. Please try again." };
 
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("cart_items").select("id, quantity")
     .eq("cart_id", cart.id).eq("variant_id", variant.id).maybeSingle();
 
   const wanted = Math.min((existing?.quantity ?? 0) + qty, variant.stock_quantity);
 
   const { error } = existing
-    ? await supabase.from("cart_items").update({ quantity: wanted, unit_price: variant.price }).eq("id", existing.id)
-    : await supabase.from("cart_items").insert({
+    ? await db.from("cart_items").update({ quantity: wanted, unit_price: variant.price }).eq("id", existing.id)
+    : await db.from("cart_items").insert({
         cart_id: cart.id, variant_id: variant.id, quantity: wanted, unit_price: variant.price,
       });
 
@@ -101,7 +129,7 @@ export async function updateCartQuantity(_prev: CartActionState, formData: FormD
   const parsedQty = quantity.safeParse(formData.get("quantity"));
   if (!parsedVariant.success || !parsedQty.success) return { error: "Could not update that line." };
 
-  const supabase = await createClient();
+  const { db: supabase } = await cartAccess();
   const cart = await resolveCart();
   if (!cart) return { error: "Your cart has expired." };
 
@@ -131,7 +159,7 @@ export async function applyCouponCode(_prev: CartActionState, formData: FormData
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
 
   const code = String(formData.get("code") ?? "").trim().toUpperCase();
-  const supabase = await createClient();
+  const { db: supabase } = await cartAccess();
   const cart = await resolveCart();
   if (!cart) return { error: "Your cart has expired." };
 
@@ -153,7 +181,9 @@ export async function mergeGuestCart(userId: string): Promise<void> {
   const token = store.get(CART_COOKIE)?.value;
   if (!token) return;
 
-  const supabase = await createClient();
+  // Reads and rewrites a guest cart by its token, which no policy grants — the
+  // same server-side path guest carts always take.
+  const supabase = guestClient() ?? await createClient();
   const { data: guestCart } = await supabase
     .from("carts").select("id").eq("session_token", token).maybeSingle();
   if (!guestCart) return;
@@ -199,7 +229,7 @@ export async function setBatteryExchange(_prev: CartActionState, formData: FormD
 
   const exchange = String(formData.get("exchange") ?? "") === "yes";
 
-  const supabase = await createClient();
+  const { db: supabase } = await cartAccess();
   const cart = await resolveCart();
   if (!cart) return { error: "Your cart has expired." };
 
