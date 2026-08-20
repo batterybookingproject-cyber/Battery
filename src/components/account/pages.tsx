@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon, Eyebrow, BatteryVisual } from "@/components/ui";
+import { primaryImage, type ImageRow } from "@/lib/catalog/mappers";
 import {
   AddressForm, AddressControls, WarrantyForm, ReturnForm, RemoveFromWishlist,
 } from "./forms";
@@ -13,6 +14,30 @@ const money = (value: number) =>
 
 const longDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—";
+
+
+/**
+ * The photo for one order line.
+ *
+ * Order items keep their own title, SKU and price so history survives a
+ * catalogue change, but they hold no image — it is joined through the product,
+ * which may since have been deleted. Falls back to the illustration, so an
+ * order placed before photos existed still looks right.
+ */
+function OrderThumb({ className, images, alt }: {
+  className: string;
+  images?: ImageRow[] | null;
+  alt: string;
+}) {
+  const photo = primaryImage(images ?? undefined);
+  return (
+    <div className={photo ? `${className} has-photo` : className}>
+      {photo
+        ? <img className="product-photo" src={photo.url} alt={alt} loading="lazy"/>
+        : <BatteryVisual compact/>}
+    </div>
+  );
+}
 
 export function Empty({ title, hint, cta }: { title: string; hint: string; cta?: { label: string; href: string } }) {
   return (
@@ -37,7 +62,11 @@ export function OrderList({ orders }: { orders: MyOrder[] }) {
     <div className="order-list">
       {orders.map(order => (
         <Link className="account-order" href={`/account/orders/${order.order_number}`} key={order.id}>
-          <div className="order-thumb"><BatteryVisual compact/></div>
+          <OrderThumb
+            className="order-thumb"
+            images={order.order_items[0]?.products?.product_images}
+            alt={order.order_items[0]?.title ?? "Order"}
+          />
           <div>
             <span>{order.order_number} · {longDate(order.placed_at ?? order.created_at)}</span>
             <b>{order.order_items[0]?.title ?? "Order"}</b>
@@ -75,7 +104,11 @@ export function OrderDetail({ order }: { order: MyOrderDetail }) {
       <h2>Items</h2>
       {order.order_items.map(item => (
         <div className="cart-item" key={item.id}>
-          <div className="cart-image olive"><BatteryVisual compact/></div>
+          <OrderThumb
+            className="cart-image olive"
+            images={item.products?.product_images}
+            alt={item.title}
+          />
           <div>
             <small>{item.sku}</small>
             <h3>{item.title}</h3>

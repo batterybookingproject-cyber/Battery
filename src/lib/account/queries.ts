@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Enums } from "@/types/database";
+import type { ImageRow } from "@/lib/catalog/mappers";
 
 /**
  * Customer account reads (documentation section 8.4).
@@ -19,7 +20,10 @@ export type MyOrder = {
   grand_total: number;
   placed_at: string | null;
   created_at: string;
-  order_items: { id: string; title: string; quantity: number; line_total: number }[];
+  order_items: {
+    id: string; title: string; quantity: number; line_total: number;
+    products: { product_images: ImageRow[] } | null;
+  }[];
 };
 
 export async function getMyOrders(): Promise<MyOrder[]> {
@@ -27,7 +31,8 @@ export async function getMyOrders(): Promise<MyOrder[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("orders")
-    .select("id, order_number, status, payment_status, grand_total, placed_at, created_at, order_items ( id, title, quantity, line_total )")
+    .select(`id, order_number, status, payment_status, grand_total, placed_at, created_at,
+       order_items ( id, title, quantity, line_total, products ( product_images ( url, alt_text, is_primary, sort_order ) ) )`)
     .order("created_at", { ascending: false });
   return (data ?? []) as unknown as MyOrder[];
 }
@@ -48,6 +53,7 @@ export type MyOrderDetail = Omit<MyOrder, "order_items"> & {
     id: string; title: string; quantity: number; line_total: number;
     sku: string; unit_price: number; warranty_months: number;
     product_id: string | null; variant_id: string | null;
+    products: { product_images: ImageRow[] } | null;
   }[];
   order_status_history: { from_status: string | null; to_status: string; changed_at: string }[];
   shipments: { courier_name: string; awb_number: string | null; tracking_url: string | null; shipped_at: string | null }[];
@@ -64,7 +70,8 @@ export async function getMyOrder(orderNumber: string): Promise<MyOrderDetail | n
       id, order_number, status, payment_status, grand_total, placed_at, created_at,
       email, phone, subtotal, discount_total, shipping_total, tax_total, coupon_code,
       exchange_old_battery, shipping_address,
-      order_items ( id, title, sku, quantity, unit_price, line_total, warranty_months, product_id, variant_id ),
+      order_items ( id, title, sku, quantity, unit_price, line_total, warranty_months, product_id, variant_id,
+        products ( product_images ( url, alt_text, is_primary, sort_order ) ) ),
       order_status_history ( from_status, to_status, changed_at ),
       shipments ( courier_name, awb_number, tracking_url, shipped_at ),
       returns ( id, status, reason, order_item_id )
