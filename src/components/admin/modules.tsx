@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminShell, AdminEmpty, money, shortDate } from "./shell";
+import { primaryImage } from "@/lib/catalog/mappers";
 import {
   OrderStatusForm, ShipmentForm, ProductStatusToggle, StockAdjustForm,
   ReviewModeration, EnquiryStatusForm, TableFilter,
@@ -153,14 +154,20 @@ export async function AdminProducts({ query, status }: { query?: string; status?
 
     {products.length === 0 ? <AdminEmpty title="No products" hint="Run the seed, or add your first product."/> : (
       <div className="admin-panel">
-        <div className="data-table full-table">
+        <div className="data-table full-table product-table">
           <div className="data-row labels">
-            <span>Product</span><span>Brand</span><span>Price</span><span>Stock</span><span>Status</span>
+            <span>Image</span><span>Product</span><span>Brand</span><span>Price</span><span>Stock</span><span>Status</span>
           </div>
           {products.map(product => {
             const stock = product.product_variants.reduce((n, v) => n + v.stock_quantity, 0);
+            const photo = primaryImage(product.product_images);
             return (
               <div className="data-row" key={product.id}>
+                <span>
+                  {photo
+                    ? <img className="image-thumb" src={photo.url} alt="" width={40} height={32}/>
+                    : <i className="thumb-empty" aria-hidden="true"/>}
+                </span>
                 <span><Link href={`/admin/products/${product.id}`}>{product.title}</Link><br/><small>{product.sku}</small></span>
                 <span>{product.brands?.name ?? "—"}</span>
                 <span>{money(product.price)}</span>

@@ -174,6 +174,7 @@ export type AdminProduct = {
   brands: { name: string } | null;
   categories: { name: string } | null;
   product_variants: { id: string; sku: string; stock_quantity: number; low_stock_threshold: number }[];
+  product_images: { url: string; alt_text: string | null; is_primary: boolean; sort_order: number }[];
 };
 
 export async function getAdminProducts(
@@ -185,7 +186,8 @@ export async function getAdminProducts(
   let q = supabase.from("products")
     .select(`id, slug, title, sku, price, status, is_featured,
              brands ( name ), categories ( name ),
-             product_variants ( id, sku, stock_quantity, low_stock_threshold )`)
+             product_variants ( id, sku, stock_quantity, low_stock_threshold ),
+             product_images ( url, alt_text, is_primary, sort_order )`)
     .order("title")
     .limit(limit);
 
