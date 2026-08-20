@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const name = slug.replace(/-/g, " ");
   return {
     title: name.charAt(0).toUpperCase() + name.slice(1),
-    description: `Shop ${name} at Voltloop — genuine batteries with free installation and old battery exchange in Bengaluru.`,
+    description: `Shop ${name} at BatteryBooking — genuine batteries with free installation and old battery exchange in Bengaluru.`,
     alternates: { canonical: `/collections/${slug}` },
   };
 }

@@ -3,7 +3,7 @@ import { AdminFitment } from "@/components/admin/fitment-module";
 
 export const metadata: Metadata = {
   title: "Fitment",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 

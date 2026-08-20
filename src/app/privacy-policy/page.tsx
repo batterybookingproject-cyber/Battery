@@ -4,7 +4,7 @@ import { ContentPage } from "@/components/pages";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "How Voltloop collects, uses and protects your data.",
+  description: "How BatteryBooking collects, uses and protects your data.",
   alternates: { canonical: "/privacy-policy" },
 };
 

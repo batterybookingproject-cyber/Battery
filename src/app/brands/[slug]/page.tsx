@@ -7,7 +7,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const name = slug.charAt(0).toUpperCase() + slug.slice(1);
   return {
     title: `${name} batteries`,
-    description: `Genuine ${name} batteries at Voltloop, with warranty, free installation and doorstep delivery.`,
+    description: `Genuine ${name} batteries at BatteryBooking, with warranty, free installation and doorstep delivery.`,
     alternates: { canonical: `/brands/${slug}` },
   };
 }

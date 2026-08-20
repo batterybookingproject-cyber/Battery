@@ -390,8 +390,8 @@ values are HTML-escaped.
 
 ```
 RESEND_API_KEY=re_xxxxxxxx
-EMAIL_FROM="Voltloop <orders@voltloop.in>"   # verified sender on your domain
-ADMIN_EMAIL=desk@voltloop.in                 # where alerts go
+EMAIL_FROM="BatteryBooking <orders@batterybooking.in>"   # verified sender on your domain
+ADMIN_EMAIL=desk@batterybooking.in                 # where alerts go
 CRON_SECRET=<random string>                  # protects the digest endpoint
 ```
 

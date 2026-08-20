@@ -4,7 +4,7 @@ import { PurchasePage } from "@/components/purchase-page";
 
 export const metadata: Metadata = {
   title: "Track your order",
-  description: "Track a Voltloop battery order by order number and email.",
+  description: "Track a BatteryBooking battery order by order number and email.",
   alternates: { canonical: "/track-order" },
 };
 

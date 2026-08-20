@@ -75,7 +75,7 @@ export function CheckoutForm({ codEnabled = true }: { codEnabled?: boolean }) {
         key: checkout.keyId,
         amount: checkout.amountInPaise,
         currency: "INR",
-        name: "Voltloop",
+        name: "BatteryBooking",
         description: `Order ${checkout.orderNumber}`,
         order_id: checkout.razorpayOrderId,
         prefill: { name: checkout.name, email: checkout.email, contact: checkout.phone },

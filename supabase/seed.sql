@@ -753,7 +753,7 @@ on conflict do nothing;
 
 -- CMS pages (section 6.4)
 insert into public.cms_pages (slug, title, is_published) values
-  ('about', 'About Voltloop', true),
+  ('about', 'About BatteryBooking', true),
   ('contact', 'Contact us', true),
   ('shipping-returns', 'Delivery and returns', true),
   ('warranty', 'Warranty policy', true),
@@ -771,7 +771,7 @@ on conflict do nothing;
 
 -- Store settings (section 7, module 27)
 insert into public.store_settings (key, value) values
-  ('store', '{"name":"Voltloop","currency":"INR","city":"Bengaluru","phone":"080 6100 4100"}'::jsonb),
+  ('store', '{"name":"BatteryBooking","currency":"INR","city":"Bengaluru","phone":"080 6100 4100"}'::jsonb),
   ('checkout', '{"cod_enabled":true,"min_order_value":0}'::jsonb)
 on conflict (key) do update set value = excluded.value;
 

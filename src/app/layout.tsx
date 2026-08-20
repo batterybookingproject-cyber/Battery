@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Voltloop | Batteries, delivered in Bengaluru",
+    default: "BatteryBooking | Batteries, delivered in Bengaluru",
     template: `%s | ${siteName}`,
   },
   description: "Genuine car, inverter, two-wheeler and solar batteries with clear prices, doorstep delivery and certified installation.",

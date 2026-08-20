@@ -72,7 +72,7 @@ export function Footer() {
       </div>
     </div>
     <div className="footer-bottom">
-      <span>© 2026 Voltloop Batteries Pvt. Ltd.</span>
+      <span>© 2026 BatteryBooking Batteries Pvt. Ltd.</span>
       <div>
         <Link href="/privacy-policy">Privacy</Link>
         <Link href="/terms-conditions">Terms</Link>

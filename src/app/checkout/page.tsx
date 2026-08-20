@@ -4,7 +4,7 @@ import { PurchasePage } from "@/components/purchase-page";
 
 export const metadata: Metadata = {
   title: "Checkout",
-  description: "Complete your Voltloop battery order.",
+  description: "Complete your BatteryBooking battery order.",
   robots: { index: false, follow: false },
 };
 

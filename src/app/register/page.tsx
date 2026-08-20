@@ -5,7 +5,7 @@ import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = {
   title: "Create an account",
-  description: "Create a Voltloop account to track orders and warranties.",
+  description: "Create a BatteryBooking account to track orders and warranties.",
   robots: { index: false, follow: false },
 };
 

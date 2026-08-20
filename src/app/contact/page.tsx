@@ -4,7 +4,7 @@ import { ContentPage } from "@/components/pages";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "Reach the Voltloop power desk for advice, orders or warranty help.",
+  description: "Reach the BatteryBooking power desk for advice, orders or warranty help.",
   alternates: { canonical: "/contact" },
 };
 

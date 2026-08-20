@@ -3,7 +3,7 @@ import { AdminCustomers } from "@/components/admin/modules";
 
 export const metadata: Metadata = {
   title: "Customers",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 

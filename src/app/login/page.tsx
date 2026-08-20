@@ -5,7 +5,7 @@ import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Sign in to your Voltloop account.",
+  description: "Sign in to your BatteryBooking account.",
   robots: { index: false, follow: false },
 };
 

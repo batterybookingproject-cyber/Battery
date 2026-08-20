@@ -3,7 +3,7 @@ import { AdminProductNew } from "@/components/admin/catalog-modules";
 
 export const metadata: Metadata = {
   title: "New product",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 

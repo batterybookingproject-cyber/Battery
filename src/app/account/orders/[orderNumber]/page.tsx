@@ -7,7 +7,7 @@ import { getMyOrder } from "@/lib/account/queries";
 
 export const metadata: Metadata = {
   title: "Order detail",
-  description: "Your Voltloop order.",
+  description: "Your BatteryBooking order.",
   robots: { index: false, follow: false },
 };
 

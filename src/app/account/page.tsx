@@ -6,7 +6,7 @@ import { Overview } from "@/components/account/pages";
 
 export const metadata: Metadata = {
   title: "My account",
-  description: "Your Voltloop orders, addresses and warranties.",
+  description: "Your BatteryBooking orders, addresses and warranties.",
   robots: { index: false, follow: false },
 };
 

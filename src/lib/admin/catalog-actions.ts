@@ -447,7 +447,7 @@ export async function saveStoreSettings(_prev: CatalogState, formData: FormData)
   if ("error" in who) return who;
 
   const store = {
-    name: text(formData, "store_name") || "Voltloop",
+    name: text(formData, "store_name") || "BatteryBooking",
     city: text(formData, "store_city") || "Bengaluru",
     phone: text(formData, "store_phone"),
     email: text(formData, "store_email"),

@@ -382,7 +382,7 @@ export function SettingsForm({ store, checkout }: {
       <fieldset>
         <legend>Store</legend>
         <div className="two-inputs">
-          <label>Store name<input name="store_name" defaultValue={s("name") || "Voltloop"}/></label>
+          <label>Store name<input name="store_name" defaultValue={s("name") || "BatteryBooking"}/></label>
           <label>City<input name="store_city" defaultValue={s("city") || "Bengaluru"}/></label>
         </div>
         <div className="two-inputs">

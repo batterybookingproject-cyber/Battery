@@ -4,7 +4,7 @@ import { AdminLoginForm } from "@/components/admin/login-form";
 
 export const metadata: Metadata = {
   title: "Admin sign in",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 
@@ -28,7 +28,7 @@ export default async function Page({
         <Logo/>
         <h1>Back <em>office</em></h1>
         <p>
-          Catalogue, orders, fitment and stock for the Voltloop storefront.
+          Catalogue, orders, fitment and stock for the BatteryBooking storefront.
           Staff accounts only — customers sign in from the main site.
         </p>
       </div>

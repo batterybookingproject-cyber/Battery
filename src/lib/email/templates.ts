@@ -47,14 +47,14 @@ function layout(heading: string, body: string, cta?: { label: string; href: stri
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-        <tr><td style="padding:22px 28px;background:${INK};color:#ffffff;font-size:18px;font-weight:bold">Voltloop</td></tr>
+        <tr><td style="padding:22px 28px;background:${INK};color:#ffffff;font-size:18px;font-weight:bold">BatteryBooking</td></tr>
         <tr><td style="padding:28px">
           <h1 style="margin:0 0 14px;font-size:21px;line-height:1.3">${heading}</h1>
           ${body}
           ${cta ? `<p style="margin:26px 0 0"><a href="${cta.href}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">${cta.label}</a></p>` : ""}
         </td></tr>
         <tr><td style="padding:18px 28px;border-top:1px solid #eceff3;color:${MUTED};font-size:12px">
-          Voltloop · Bengaluru · <a href="tel:08061004100" style="color:${MUTED}">080 6100 4100</a>
+          BatteryBooking · Bengaluru · <a href="tel:08061004100" style="color:${MUTED}">080 6100 4100</a>
         </td></tr>
       </table>
     </td></tr>

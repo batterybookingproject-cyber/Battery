@@ -6,7 +6,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   return {
     title: slug.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()),
-    description: "Practical battery guidance from the Voltloop power desk.",
+    description: "Practical battery guidance from the BatteryBooking power desk.",
     alternates: { canonical: `/blog/${slug}` },
   };
 }

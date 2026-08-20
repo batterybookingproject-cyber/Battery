@@ -3,7 +3,7 @@ import { AdminDashboard } from "@/components/admin/dashboard";
 
 export const metadata: Metadata = {
   title: "Admin overview",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 

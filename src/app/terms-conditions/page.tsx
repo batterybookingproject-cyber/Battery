@@ -4,7 +4,7 @@ import { ContentPage } from "@/components/pages";
 
 export const metadata: Metadata = {
   title: "Terms and conditions",
-  description: "The terms that apply when you shop with Voltloop.",
+  description: "The terms that apply when you shop with BatteryBooking.",
   alternates: { canonical: "/terms-conditions" },
 };
 

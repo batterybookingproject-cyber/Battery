@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="voltloop-report-${range}.csv"`,
+      "Content-Disposition": `attachment; filename="batterybooking-report-${range}.csv"`,
       "Cache-Control": "no-store",
     },
   });

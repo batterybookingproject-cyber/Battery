@@ -47,7 +47,7 @@ export function AuthPage({ page, next = "", notice = "", googleEnabled = false }
 
   const heading = resetting ? "Choose a new password."
     : forgot ? "Let’s get you back in."
-    : register ? "Start your Voltloop."
+    : register ? "Start your BatteryBooking."
     : "Good to see you.";
 
   const eyebrow = recovery ? "ACCOUNT RECOVERY" : register ? "CREATE ACCOUNT" : "WELCOME BACK";
@@ -101,7 +101,7 @@ export function AuthPage({ page, next = "", notice = "", googleEnabled = false }
       </form>
 
       {!register && !recovery && <Link className="forgot-link" href="/forgot-password">Forgot your password?</Link>}
-      {!register && !recovery && <small>New to Voltloop? <Link href="/register">Create an account</Link></small>}
+      {!register && !recovery && <small>New to BatteryBooking? <Link href="/register">Create an account</Link></small>}
       {register && <small>Already have an account? <Link href="/login">Sign in</Link></small>}
     </div>
   </main>;

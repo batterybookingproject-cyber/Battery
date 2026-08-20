@@ -4,7 +4,7 @@ import { CatalogPage } from "@/components/catalog-page";
 
 export const metadata: Metadata = {
   title: "All batteries",
-  description: "Browse the full Voltloop range of car, inverter, two-wheeler and solar batteries.",
+  description: "Browse the full BatteryBooking range of car, inverter, two-wheeler and solar batteries.",
   alternates: { canonical: "/products" },
 };
 

@@ -3,7 +3,7 @@ import { StoreShell } from "@/components/store-shell";
 import { ContentPage } from "@/components/pages";
 
 export const metadata: Metadata = {
-  title: "About Voltloop",
+  title: "About BatteryBooking",
   description: "The dependable way to buy a battery in Bengaluru.",
   alternates: { canonical: "/about" },
 };

@@ -1,4 +1,4 @@
-# Voltloop — Stage 1 UI
+# BatteryBooking — Stage 1 UI
 
 Responsive Next.js UI for a Bengaluru battery ecommerce store.
 

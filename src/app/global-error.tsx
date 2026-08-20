@@ -9,7 +9,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "Helvetica, Arial, sans-serif", background: "#f7f3ec", color: "#111827" }}>
         <main style={{ maxWidth: 520, margin: "18vh auto", padding: "0 24px" }}>
-          <h1 style={{ fontSize: 28, marginBottom: 10 }}>Voltloop is temporarily unavailable.</h1>
+          <h1 style={{ fontSize: 28, marginBottom: 10 }}>BatteryBooking is temporarily unavailable.</h1>
           <p style={{ color: "#6b7280", lineHeight: 1.6, fontSize: 15 }}>
             We hit an unexpected problem. Please try again in a moment.
           </p>

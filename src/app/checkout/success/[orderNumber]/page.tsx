@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
   title: "Order confirmed",
-  description: "Your Voltloop order is confirmed.",
+  description: "Your BatteryBooking order is confirmed.",
   robots: { index: false, follow: false },
 };
 

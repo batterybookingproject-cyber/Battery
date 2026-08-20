@@ -4,7 +4,7 @@ import { AuthPage } from "@/components/auth-page";
 
 export const metadata: Metadata = {
   title: "Forgot password",
-  description: "Reset your Voltloop account password.",
+  description: "Reset your BatteryBooking account password.",
   robots: { index: false, follow: false },
 };
 

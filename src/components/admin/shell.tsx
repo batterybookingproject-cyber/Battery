@@ -23,7 +23,7 @@ export async function AdminShell({
 }: { title: string; children: ReactNode; actions?: ReactNode }) {
   const user = await getSessionUser();
   const role = (user?.profile?.role ?? null) as UserRole | null;
-  const name = user?.profile?.full_name || user?.email || "Voltloop admin";
+  const name = user?.profile?.full_name || user?.email || "BatteryBooking admin";
 
   // Groups keep their order, but a group whose every module is closed to
   // this role disappears rather than leaving an empty heading behind.
@@ -39,7 +39,7 @@ export async function AdminShell({
   return <div className="admin-app">
     <aside className="admin-sidebar">
       <Logo/>
-      <span className="admin-workspace">VOLTLOOP · ADMIN</span>
+      <span className="admin-workspace">BATTERYBOOKING · ADMIN</span>
       <nav>
         {groups.map(group => (
           <div className="admin-nav-group" key={group.title}>

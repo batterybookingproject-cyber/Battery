@@ -4,7 +4,7 @@ import { CatalogPage } from "@/components/catalog-page";
 
 export const metadata: Metadata = {
   title: "New arrivals",
-  description: "The latest batteries added to the Voltloop catalogue.",
+  description: "The latest batteries added to the BatteryBooking catalogue.",
   alternates: { canonical: "/new-arrivals" },
 };
 

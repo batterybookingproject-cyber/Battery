@@ -6,7 +6,7 @@ import { OrderList } from "@/components/account/pages";
 
 export const metadata: Metadata = {
   title: "My orders",
-  description: "Your Voltloop order history.",
+  description: "Your BatteryBooking order history.",
   robots: { index: false, follow: false },
 };
 

@@ -42,7 +42,7 @@ export async function AccountShell({
       </aside>
 
       <section className="account-content">
-        <Eyebrow>MY VOLTLOOP</Eyebrow>
+        <Eyebrow>MY BATTERYBOOKING</Eyebrow>
         <h1>{heading}</h1>
         {children}
       </section>

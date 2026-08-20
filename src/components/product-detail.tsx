@@ -87,7 +87,7 @@ export async function ProductDetail({ product }: { product: ProductDetailData })
       <div>
         <Eyebrow>RELIABLE EVERYDAY POWER</Eyebrow>
         <h2>Made for the moments<br/>you cannot put on hold.</h2>
-        <p>{product.description ?? "Every Voltloop battery is genuine, performance-checked and supported with simple installation and exchange options."}</p>
+        <p>{product.description ?? "Every BatteryBooking battery is genuine, performance-checked and supported with simple installation and exchange options."}</p>
 
         {product.fitment.length > 0 && (
           <div className="fitment-list">

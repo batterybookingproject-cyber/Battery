@@ -4,7 +4,7 @@ import type { ReportRange } from "@/lib/admin/reports";
 
 export const metadata: Metadata = {
   title: "Reports",
-  description: "Voltloop back office.",
+  description: "BatteryBooking back office.",
   robots: { index: false, follow: false },
 };
 

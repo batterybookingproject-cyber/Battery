@@ -71,13 +71,13 @@ export async function updateOrderStatus(_prev: AdminState, formData: FormData): 
 /**
  * Marks the order as out for delivery.
  *
- * Voltloop delivers and installs with its own people, so there is no courier,
+ * BatteryBooking delivers and installs with its own people, so there is no courier,
  * AWB or tracking link to capture. A shipment row is still written because it
  * is the record of when the order left, and because dropping it would take the
  * "on its way" email with it — updateOrderStatus only notifies on delivered
  * and cancelled.
  */
-const OWN_DELIVERY = "Voltloop delivery & installation";
+const OWN_DELIVERY = "BatteryBooking delivery & installation";
 
 export async function markOutForDelivery(_prev: AdminState, formData: FormData): Promise<AdminState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };

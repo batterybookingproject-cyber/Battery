@@ -30,7 +30,7 @@ export function AdminLoginForm({ next, notice }: { next: string; notice: string 
           autoComplete="username"
           required
           autoFocus
-          placeholder="you@voltloop.in"
+          placeholder="you@batterybooking.in"
         />
       </label>
 

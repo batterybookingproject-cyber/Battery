@@ -23,18 +23,21 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     minus: <path d="M5 12h14"/>,
     chevron: <path d="m7 10 5 5 5-5"/>,
     filter: <path d="M4 6h16M7 12h10m-7 6h4"/>,
+    whatsapp: <path d="M17.5 14.4l-2-1c-.3-.1-.5-.1-.7.2l-.9 1.1c-.2.2-.3.2-.6.1a8 8 0 0 1-4-3.5c-.2-.3 0-.5.1-.7l.6-.7c.1-.2.2-.4.1-.6l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4A3.6 3.6 0 0 0 6 9.8a6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.6 5c.8.3 1.4.5 1.9.6.8.2 1.5.2 2.1.1.6-.1 2-.8 2.3-1.6s.3-1.5.2-1.6-.3-.2-.6-.3Z"/>,
+    star: <path d="m12 2 3.1 6.3L22 9.2l-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1L12 2Z"/>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></>,
   };
   return <svg {...props} aria-hidden="true">{paths[name] || paths.bolt}</svg>;
 }
 
 export function Logo() {
-  return <Link href="/" className="logo" aria-label="Voltloop home"><span className="logo-orbit"><i/></span><span>volt<span>loop</span></span></Link>;
+  return <Link href="/" className="logo" aria-label="BatteryBooking home"><span className="logo-orbit"><i/></span><span>Battery<span>Booking</span></span></Link>;
 }
 
 export function BatteryVisual({ tone = "olive", compact = false }: { tone?: string; compact?: boolean }) {
   return <div className={`classic-battery ${tone} ${compact ? "compact" : ""}`} aria-label="Battery illustration">
     <i className="battery-top battery-top-left"/><i className="battery-top battery-top-right"/><span className="battery-grip"/>
-    <div className="classic-battery-face"><b>VOLT<br/><em>LOOP</em></b><span><Icon name="bolt" size={18}/> 12V</span><div className="charge-lines"><i/><i/><i/></div></div>
+    <div className="classic-battery-face"><b>BATTERY<br/><em>BOOKING</em></b><span><Icon name="bolt" size={18}/> 12V</span><div className="charge-lines"><i/><i/><i/></div></div>
   </div>;
 }
 

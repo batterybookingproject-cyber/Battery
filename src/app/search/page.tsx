@@ -4,7 +4,7 @@ import { CatalogPage } from "@/components/catalog-page";
 
 export const metadata: Metadata = {
   title: "Search batteries",
-  description: "Search the Voltloop catalogue by name, SKU or part number.",
+  description: "Search the BatteryBooking catalogue by name, SKU or part number.",
   alternates: { canonical: "/search" },
 };
 

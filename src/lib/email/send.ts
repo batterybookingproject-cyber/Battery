@@ -15,7 +15,7 @@ import type { Email, OrderEmailData } from "./templates";
  */
 
 const resendKey = process.env.RESEND_API_KEY ?? "";
-const fromAddress = process.env.EMAIL_FROM || "Voltloop <orders@voltloop.in>";
+const fromAddress = process.env.EMAIL_FROM || "BatteryBooking <orders@batterybooking.in>";
 const adminAddress = process.env.ADMIN_EMAIL || "";
 
 export const isEmailConfigured = Boolean(resendKey);
