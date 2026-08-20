@@ -27,6 +27,29 @@ const newPasswordSchema = z
   .object({ password, confirm: z.string() })
   .refine(v => v.password === v.confirm, { message: "Passwords do not match.", path: ["confirm"] });
 
+/**
+ * Supabase auth errors reach the customer verbatim otherwise, and some of them
+ * are operator language: "email rate limit exceeded" tells a shopper nothing
+ * about what to do next, and sounds like they did something wrong.
+ */
+function authMessage(raw: string): string {
+  const text = raw.toLowerCase();
+  if (text.includes("rate limit") || text.includes("too many")) {
+    return "Too many emails have been sent recently. Wait a few minutes and try again, or sign in with your password.";
+  }
+  if (text.includes("already registered") || text.includes("already been registered")) {
+    return "That email already has an account. Try signing in instead.";
+  }
+  if (text.includes("invalid") && text.includes("email")) {
+    return "That email address does not look right.";
+  }
+  if (text.includes("provider is not enabled")) {
+    return "That sign-in method is not available yet.";
+  }
+  if (text.includes("password")) return raw;
+  return "That did not work. Please try again in a moment.";
+}
+
 function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check the details you entered.";
 }
@@ -136,7 +159,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       emailRedirectTo: `${await origin()}/auth/confirm?next=/account`,
     },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: authMessage(error.message) };
 
   return { message: "Check your inbox to confirm your email address." };
 }
@@ -154,7 +177,7 @@ export async function sendMagicLink(_prev: AuthState, formData: FormData): Promi
     email: parsed.data.email,
     options: { emailRedirectTo: `${await origin()}/auth/confirm?next=/account` },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: authMessage(error.message) };
 
   return { message: "We sent you a sign-in link. Check your inbox." };
 }
@@ -190,7 +213,7 @@ export async function updatePassword(_prev: AuthState, formData: FormData): Prom
   if (!user) return { error: "This reset link has expired. Request a new one." };
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return { error: error.message };
+  if (error) return { error: authMessage(error.message) };
 
   revalidatePath("/", "layout");
   redirect("/account");

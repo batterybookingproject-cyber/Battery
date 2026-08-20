@@ -17,7 +17,13 @@ const EMPTY: AuthState = {};
  * now wired to server actions. `next` carries the page the visitor was heading
  * to before the guard sent them here.
  */
-export function AuthPage({ page, next = "", notice = "" }: { page: string; next?: string; notice?: string }) {
+export function AuthPage({ page, next = "", notice = "", googleEnabled = false }: {
+  page: string;
+  next?: string;
+  notice?: string;
+  /** Only offered when the provider is actually switched on for the project. */
+  googleEnabled?: boolean;
+}) {
   const register = page === "register";
   const resetting = page === "reset-password";
   const forgot = page === "forgot-password";
@@ -87,7 +93,7 @@ export function AuthPage({ page, next = "", notice = "" }: { page: string; next?
         )}
       </form>
 
-      {!recovery && (
+      {!recovery && googleEnabled && (
         <form action={signInWithGoogle} className="auth-alt">
           <input type="hidden" name="next" value={next}/>
           <button className="button button-light wide" disabled={busy}>Continue with Google</button>

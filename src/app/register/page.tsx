@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
 import { AuthPage } from "@/components/auth-page";
+import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -17,5 +18,6 @@ const NOTICES: Record<string, string> = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next = "", error } = await searchParams;
-  return <StoreShell><AuthPage page="register" next={next} notice={error ? NOTICES[error] ?? "" : ""} /></StoreShell>;
+  const providers = await enabledProviders();
+  return <StoreShell><AuthPage page="register" next={next} notice={error ? NOTICES[error] ?? "" : ""} googleEnabled={providers.google}/></StoreShell>;
 }
