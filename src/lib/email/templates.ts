@@ -113,20 +113,26 @@ export function orderConfirmation(data: OrderEmailData): Email {
   };
 }
 
+/**
+ * Deliveries are made by our own team, so there is no courier or AWB to quote
+ * and nothing for the customer to track. The parameters stay optional rather
+ * than being removed, so a future courier partnership would not need this
+ * signature changed back.
+ */
 export function orderShipped(data: OrderEmailData & {
-  courier: string; awb?: string | null; trackingUrl?: string | null;
+  courier?: string; awb?: string | null; trackingUrl?: string | null;
 }): Email {
-  const track = data.trackingUrl || `${data.siteUrl}/track-order`;
+  const track = data.trackingUrl || `${data.siteUrl}/account/orders/${data.orderNumber}`;
   return {
     subject: `Order ${data.orderNumber} is on its way`,
     html: layout(
       "Your battery is on its way.",
       `<p style="margin:0;color:${MUTED};font-size:14px;line-height:1.6">
-         Order <b style="color:${INK}">${escapeHtml(data.orderNumber)}</b> has been dispatched with
-         <b style="color:${INK}">${escapeHtml(data.courier)}</b>${data.awb ? `, tracking number <b style="color:${INK}">${escapeHtml(data.awb)}</b>` : ""}.</p>`,
-      { label: "Track your order", href: track },
+         Order <b style="color:${INK}">${escapeHtml(data.orderNumber)}</b> is out for delivery.
+         Our team will fit it for you — there is nothing for you to arrange.</p>`,
+      { label: "View your order", href: track },
     ),
-    text: `Order ${data.orderNumber} shipped with ${data.courier}${data.awb ? ` (AWB ${data.awb})` : ""}.\n${track}`,
+    text: `Order ${data.orderNumber} is out for delivery. Our team will deliver and install it.\n${track}`,
   };
 }
 

@@ -147,8 +147,8 @@ export function OrderDetail({ order }: { order: MyOrderDetail }) {
         <p className="admin-hint">
           {order.shipments.map((s, i) => (
             <span key={i}>
-              {s.courier_name}{s.awb_number ? ` · ${s.awb_number}` : ""}
-              {s.tracking_url && <> · <a href={s.tracking_url} target="_blank" rel="noreferrer">Track</a></>}
+              Out for delivery{s.shipped_at ? ` on ${longDate(s.shipped_at)}` : ""} ·
+              our team will deliver and install it.
             </span>
           ))}
         </p>

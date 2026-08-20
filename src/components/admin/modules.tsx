@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminShell, AdminEmpty, money, shortDate } from "./shell";
 import { primaryImage } from "@/lib/catalog/mappers";
 import {
-  OrderStatusForm, ShipmentForm, ProductStatusToggle, StockAdjustForm,
+  OrderStatusForm, DispatchForm, ProductStatusToggle, StockAdjustForm,
   ReviewModeration, EnquiryStatusForm, TableFilter,
 } from "./forms";
 import {
@@ -113,14 +113,14 @@ export async function AdminOrderDetail({ orderNumber }: { orderNumber: string })
         </div>
 
         <div className="admin-panel">
-          <h3>Dispatch</h3>
+          <h3>Delivery</h3>
           {order.shipments.length > 0 ? (
             <p className="admin-hint">
               {order.shipments.map(s => (
-                <span key={s.id}>{s.courier_name} · {s.awb_number ?? "no AWB"} · {shortDate(s.shipped_at)}<br/></span>
+                <span key={s.id}>Out for delivery · {shortDate(s.shipped_at)}<br/></span>
               ))}
             </p>
-          ) : <ShipmentForm orderId={order.id}/>}
+          ) : <DispatchForm orderId={order.id}/>}
         </div>
 
         <div className="admin-panel">

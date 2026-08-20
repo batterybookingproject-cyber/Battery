@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Icon } from "@/components/ui";
 import {
-  updateOrderStatus, addShipment, setProductStatus, adjustStock,
+  updateOrderStatus, markOutForDelivery, setProductStatus, adjustStock,
   setReviewStatus, setEnquiryStatus, type AdminState,
 } from "@/lib/admin/actions";
 
@@ -41,20 +41,19 @@ export function OrderStatusForm({ orderId, current }: { orderId: string; current
   );
 }
 
-/** Record dispatch; also moves the order to shipped. */
-export function ShipmentForm({ orderId }: { orderId: string }) {
-  const [state, action, pending] = useActionState(addShipment, EMPTY);
+/** Records dispatch by our own team; also moves the order to shipped. */
+export function DispatchForm({ orderId }: { orderId: string }) {
+  const [state, action, pending] = useActionState(markOutForDelivery, EMPTY);
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
       <input type="hidden" name="orderId" value={orderId}/>
-      <label>Courier<input name="courier" placeholder="Delhivery" required/></label>
-      <div className="two-inputs">
-        <label>AWB number<input name="awb" placeholder="1234567890"/></label>
-        <label>Tracking URL<input name="trackingUrl" placeholder="https://…"/></label>
-      </div>
+      <p className="admin-hint">
+        Delivered and installed by our own team, so there is nothing to track.
+        The customer is emailed when you mark it out for delivery.
+      </p>
       <button className="button button-dark" disabled={pending}>
-        {pending ? "Saving…" : "Mark shipped"} <Icon name="truck" size={15}/>
+        {pending ? "Saving…" : "Mark out for delivery"} <Icon name="truck" size={15}/>
       </button>
     </form>
   );
