@@ -4,9 +4,22 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Icon, Logo, Eyebrow } from "@/components/ui";
 import {
-  signIn, signUp, sendMagicLink, requestPasswordReset, updatePassword,
+  signIn, signUp, requestPasswordReset, updatePassword,
   signInWithGoogle, type AuthState,
 } from "@/lib/auth/actions";
+
+
+/** Google's own mark, so the button is recognisable at a glance. */
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/>
+      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/>
+      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"/>
+      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.46 3.44 1.35l2.58-2.58C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/>
+    </svg>
+  );
+}
 
 const EMPTY: AuthState = {};
 
@@ -31,7 +44,6 @@ export function AuthPage({ page, next = "", notice = "", googleEnabled = false }
 
   const action = register ? signUp : resetting ? updatePassword : forgot ? requestPasswordReset : signIn;
   const [state, formAction, pending] = useActionState(action, EMPTY);
-  const [magicState, magicAction, magicPending] = useActionState(sendMagicLink, EMPTY);
 
   const heading = resetting ? "Choose a new password."
     : forgot ? "Let’s get you back in."
@@ -49,27 +61,30 @@ export function AuthPage({ page, next = "", notice = "", googleEnabled = false }
     : register ? "Create account"
     : "Sign in";
 
-  const message = state.message || magicState.message;
-  const error = state.error || magicState.error || notice;
-  const busy = pending || magicPending;
+  const message = state.message;
+  const error = state.error || notice;
+  const busy = pending;
 
   return <main className="auth-page">
-    <div className="auth-aside">
-      <Logo/>
-      <div>
-        <Eyebrow>VOLTLOOP MEMBER</Eyebrow>
-        <h1>Battery care,<br/><em>in one place.</em></h1>
-        <p>Save your vehicles, track orders and keep warranties easy to find.</p>
-      </div>
-    </div>
     <div className="auth-card">
       <Link href="/" className="back-home">← Back to shop</Link>
+      <Logo/>
       <Eyebrow>{eyebrow}</Eyebrow>
       <h1>{heading}</h1>
       <p>{intro}</p>
 
       {error && <p className="auth-alert auth-alert-error" role="alert">{error}</p>}
       {message && <p className="auth-alert auth-alert-ok" role="status">{message}</p>}
+
+      {!recovery && googleEnabled && <>
+        <form action={signInWithGoogle}>
+          <input type="hidden" name="next" value={next}/>
+          <button className="button button-light wide google-button" disabled={busy}>
+            <GoogleMark/> Continue with Google
+          </button>
+        </form>
+        <div className="auth-divider"><span>or</span></div>
+      </>}
 
       <form action={formAction}>
         <input type="hidden" name="next" value={next}/>
@@ -83,22 +98,7 @@ export function AuthPage({ page, next = "", notice = "", googleEnabled = false }
         <button className="button button-dark wide" disabled={busy}>
           {busy ? "Please wait…" : submitLabel} <Icon name="arrow"/>
         </button>
-
-        {/* Same form, different action, so the magic link reuses the email
-            field above. formNoValidate skips the required password. */}
-        {!recovery && !register && (
-          <button type="submit" formAction={magicAction} formNoValidate className="forgot-link auth-alt" disabled={busy}>
-            Email me a sign-in link instead
-          </button>
-        )}
       </form>
-
-      {!recovery && googleEnabled && (
-        <form action={signInWithGoogle} className="auth-alt">
-          <input type="hidden" name="next" value={next}/>
-          <button className="button button-light wide" disabled={busy}>Continue with Google</button>
-        </form>
-      )}
 
       {!register && !recovery && <Link className="forgot-link" href="/forgot-password">Forgot your password?</Link>}
       {!register && !recovery && <small>New to Voltloop? <Link href="/register">Create an account</Link></small>}
