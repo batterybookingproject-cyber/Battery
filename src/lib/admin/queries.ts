@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Enums } from "@/types/database";
+import type { ImageRow } from "@/lib/catalog/mappers";
 
 /**
  * Admin panel reads.
@@ -145,7 +146,18 @@ export type OrderDetail = OrderRow & {
   shipping_address: Record<string, string> | null;
   subtotal: number; discount_total: number; shipping_total: number; tax_total: number;
   coupon_code: string | null; internal_note: string | null;
-  order_items: { id: string; title: string; sku: string; quantity: number; unit_price: number; line_total: number }[];
+  exchange_old_battery: boolean;
+  order_items: {
+    id: string; title: string; sku: string; quantity: number;
+    unit_price: number; line_total: number; core_charge: number;
+    warranty_months: number; variant_name: string | null;
+    products: {
+      slug: string;
+      brands: { name: string } | null;
+      product_images: ImageRow[];
+      product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];
+    } | null;
+  }[];
   order_status_history: { from_status: string | null; to_status: string; changed_at: string; note: string | null }[];
   shipments: { id: string; courier_name: string; awb_number: string | null; tracking_url: string | null; shipped_at: string | null }[];
   payments: { gateway: string; gateway_payment_id: string | null; amount: number; status: string }[];
@@ -159,7 +171,17 @@ export async function getOrderDetail(orderNumber: string): Promise<OrderDetail |
       id, order_number, email, phone, status, payment_status, payment_method,
       grand_total, subtotal, discount_total, shipping_total, tax_total,
       coupon_code, internal_note, created_at, placed_at, shipping_address,
-      order_items ( id, title, sku, quantity, unit_price, line_total ),
+      exchange_old_battery,
+      order_items (
+        id, title, sku, quantity, unit_price, line_total, core_charge,
+        warranty_months, variant_name,
+        products (
+          slug,
+          brands ( name ),
+          product_images ( url, alt_text, is_primary, sort_order ),
+          product_specifications ( spec_key, spec_value, spec_unit )
+        )
+      ),
       order_status_history ( from_status, to_status, changed_at, note ),
       shipments ( id, courier_name, awb_number, tracking_url, shipped_at ),
       payments ( gateway, gateway_payment_id, amount, status )

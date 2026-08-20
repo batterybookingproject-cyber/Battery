@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AdminShell, AdminEmpty, money, shortDate } from "./shell";
-import { primaryImage } from "@/lib/catalog/mappers";
+import { primaryImage, specValue } from "@/lib/catalog/mappers";
 import {
   OrderStatusForm, DispatchForm, ProductStatusToggle, StockAdjustForm,
   ReviewModeration, EnquiryStatusForm, TableFilter,
@@ -63,20 +63,48 @@ export async function AdminOrderDetail({ orderNumber }: { orderNumber: string })
             <h2>{order.order_number}</h2>
             <span>{order.status} · {order.payment_status}</span>
           </div>
-          <div className="data-table">
-            <div className="data-row labels"><span>Item</span><span>SKU</span><span>Qty</span><span>Total</span></div>
-            {order.order_items.map(item => (
-              <div className="data-row" key={item.id}>
-                <span>{item.title}</span><span>{item.sku}</span>
-                <span>{item.quantity}</span><span>{money(item.line_total)}</span>
-              </div>
-            ))}
-            <div className="data-row"><span/><span/><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
+          <div className="data-table order-item-table">
+            <div className="data-row labels">
+              <span/><span>Item</span><span>SKU</span><span>Qty</span><span>Total</span>
+            </div>
+            {order.order_items.map(item => {
+              const photo = primaryImage(item.products?.product_images);
+              const specs = item.products?.product_specifications ?? [];
+              const detail = [
+                item.products?.brands?.name,
+                specValue(specs, "Capacity"),
+                item.warranty_months > 0 ? `${item.warranty_months} month warranty` : null,
+                item.variant_name,
+              ].filter(Boolean).join(" · ");
+
+              return (
+                <div className="data-row" key={item.id}>
+                  <span>
+                    {photo
+                      ? <img className="image-thumb" src={photo.url} alt="" width={40} height={32}/>
+                      : <i className="thumb-empty" aria-hidden="true"/>}
+                  </span>
+                  <span>
+                    {item.products?.slug
+                      ? <Link href={`/products/${item.products.slug}`}>{item.title}</Link>
+                      : item.title}
+                    {detail && <><br/><small>{detail}</small></>}
+                  </span>
+                  <span>{item.sku}</span>
+                  <span>{item.quantity}</span>
+                  <span>{money(item.line_total)}</span>
+                </div>
+              );
+            })}
+            <div className="data-row"><span/><span/><span/><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
             {order.discount_total > 0 && (
-              <div className="data-row"><span/><span/><span>Discount{order.coupon_code ? ` (${order.coupon_code})` : ""}</span><span>− {money(order.discount_total)}</span></div>
+              <div className="data-row"><span/><span/><span/><span>Discount{order.coupon_code ? ` (${order.coupon_code})` : ""}</span><span>− {money(order.discount_total)}</span></div>
             )}
-            <div className="data-row"><span/><span/><span>Delivery</span><span>{order.shipping_total > 0 ? money(order.shipping_total) : "Free"}</span></div>
-            <div className="data-row"><span/><span/><span><b>Total</b></span><span><b>{money(order.grand_total)}</b></span></div>
+            {order.exchange_old_battery && (
+              <div className="data-row"><span/><span/><span/><span>Old battery to collect</span><span><b>Yes</b></span></div>
+            )}
+            <div className="data-row"><span/><span/><span/><span>Delivery</span><span>{order.shipping_total > 0 ? money(order.shipping_total) : "Free"}</span></div>
+            <div className="data-row"><span/><span/><span/><span><b>Total</b></span><span><b>{money(order.grand_total)}</b></span></div>
           </div>
         </div>
 
