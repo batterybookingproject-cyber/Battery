@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteUrl, siteName } from "@/lib/site";
 import { ToastProvider } from "@/components/chrome/toast";
 import { Analytics } from "@/components/chrome/analytics";
+import { PageLoader } from "@/components/chrome/page-loader";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
+        <PageLoader/>
         <ToastProvider>{children}</ToastProvider>
         <Analytics/>
       </body>

@@ -29,14 +29,19 @@ export function SiteHeader({ menu, cart }: { menu: MenuData; cart: CartSummary }
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen, cartOpen, megaOpen]);
 
+  // Close mega menu on a short delay so it doesn't stick around.
+  const megaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openMega = () => { if (megaTimer.current) clearTimeout(megaTimer.current); setMegaOpen(true); };
+  const closeMega = () => { megaTimer.current = setTimeout(() => setMegaOpen(false), 150); };
+
   return <>
     <header className="header">
       <Logo/>
 
-      <nav className="desktop-nav" onMouseLeave={() => setMegaOpen(false)}>
+      <nav className="desktop-nav" onMouseLeave={closeMega}>
         <button
           className={`mega-trigger${megaOpen ? " open" : ""}`}
-          onMouseEnter={() => setMegaOpen(true)}
+          onMouseEnter={openMega}
           onClick={() => setMegaOpen(o => !o)}
           aria-expanded={megaOpen}
         >
@@ -61,7 +66,7 @@ export function SiteHeader({ menu, cart }: { menu: MenuData; cart: CartSummary }
       </div>
 
       {megaOpen && (
-        <div className="mega-menu" onMouseLeave={() => setMegaOpen(false)}>
+        <div className="mega-menu" onMouseEnter={openMega} onMouseLeave={closeMega}>
           <div>
             <h4>Shop by type</h4>
             {menu.categories.map(c => (

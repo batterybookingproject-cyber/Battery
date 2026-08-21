@@ -31,7 +31,7 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 }
 
 export function Logo() {
-  return <Link href="/" className="logo" aria-label="BatteryBooking home"><span className="logo-orbit"><i/></span><span>Battery<span>Booking</span></span></Link>;
+  return <Link href="/" className="logo" aria-label="BatteryBooking home"><img src="/images/logo.jpg" alt="" className="logo-img"/><span>Battery<span>Booking</span></span></Link>;
 }
 
 export function BatteryVisual({ tone = "olive", compact = false }: { tone?: string; compact?: boolean }) {
