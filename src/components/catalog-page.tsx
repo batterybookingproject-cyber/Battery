@@ -4,6 +4,7 @@ import { VehicleFinder } from "@/components/vehicle-finder";
 import { CatalogToolbar, CatalogFilters, type FilterState } from "@/components/catalog-filters";
 import { collectionCategories } from "@/data/fitment";
 import { getCatalogProducts, getCapacityFacets, getFinderData, type CatalogSort } from "@/lib/catalog/queries";
+import { getCompareSlugs } from "@/lib/catalog/compare";
 import { getMenuData } from "@/lib/catalog/suggest";
 
 /**
@@ -34,7 +35,7 @@ export async function CatalogPage({
     : section === "brands" && slug ? `/brands/${slug}`
     : `/${section}`;
 
-  const [products, capacities, finder, menu] = await Promise.all([
+  const [products, capacities, finder, menu, comparing] = await Promise.all([
     getCatalogProducts({
       categorySlug,
       brandSlug,
@@ -48,6 +49,7 @@ export async function CatalogPage({
     getCapacityFacets(categorySlug),
     getFinderData(),
     getMenuData(),
+    getCompareSlugs(),
   ]);
 
   const fitConfig = fitCategory ? finder.categories[fitCategory] : undefined;
@@ -76,7 +78,9 @@ export async function CatalogPage({
         )
       ) : (
         <div className="battery-product-grid catalog-products">
-          {products.map(product => <ProductCard key={product.slug} product={product}/>)}
+          {products.map(product => (
+            <ProductCard key={product.slug} product={product} comparing={comparing.includes(product.slug)}/>
+          ))}
         </div>
       )}
     </div>

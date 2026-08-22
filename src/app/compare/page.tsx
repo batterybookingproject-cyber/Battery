@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { StoreShell } from "@/components/store-shell";
-import { ComparePage } from "@/components/pages";
+import { ComparePage } from "@/components/compare-page";
 
 export const metadata: Metadata = {
   title: "Compare batteries",

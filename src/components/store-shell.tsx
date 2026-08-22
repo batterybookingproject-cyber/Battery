@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/chrome/header";
 import { CookieConsent, NewsletterForm } from "@/components/chrome/consent";
 import { getMenuData } from "@/lib/catalog/suggest";
 import { getCart } from "@/lib/cart/queries";
+import { getCompareSlugs } from "@/lib/catalog/compare";
 
 /**
  * Storefront chrome (documentation section 6.5).
@@ -16,7 +17,7 @@ import { getCart } from "@/lib/cart/queries";
 export async function StoreShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   if (admin) return <div className="admin-shell">{children}</div>;
 
-  const [menu, cart] = await Promise.all([getMenuData(), getCart()]);
+  const [menu, cart, comparing] = await Promise.all([getMenuData(), getCart(), getCompareSlugs()]);
 
   return <div className="battery-store">
     <div className="announcement">
@@ -26,6 +27,7 @@ export async function StoreShell({ children, admin = false }: { children: ReactN
 
     <SiteHeader
       menu={menu}
+      compareCount={comparing.length}
       cart={{
         count: cart.itemCount,
         total: cart.display.total,

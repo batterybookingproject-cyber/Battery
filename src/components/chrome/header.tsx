@@ -13,7 +13,7 @@ type CartSummary = { count: number; total: string; lines: Pick<CartLine, "varian
  * Sticky header: mega-menu, search overlay, live cart count and the mini-cart
  * drawer (documentation section 6.5).
  */
-export function SiteHeader({ menu, cart }: { menu: MenuData; cart: CartSummary }) {
+export function SiteHeader({ menu, cart, compareCount = 0 }: { menu: MenuData; cart: CartSummary; compareCount?: number }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -84,7 +84,9 @@ export function SiteHeader({ menu, cart }: { menu: MenuData; cart: CartSummary }
           <div>
             <h4>Help me choose</h4>
             <Link href="/battery-finder" onClick={() => setMegaOpen(false)}>Battery finder</Link>
-            <Link href="/compare" onClick={() => setMegaOpen(false)}>Compare batteries</Link>
+            <Link href="/compare" onClick={() => setMegaOpen(false)}>
+              Compare batteries{compareCount > 0 ? ` (${compareCount})` : ""}
+            </Link>
             <Link href="/faq" onClick={() => setMegaOpen(false)}>FAQs</Link>
           </div>
         </div>

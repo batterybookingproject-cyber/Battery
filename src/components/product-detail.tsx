@@ -6,17 +6,20 @@ import { ProductReviews } from "@/components/product/reviews";
 import { getRelatedProducts, type ProductDetailData } from "@/lib/catalog/detail";
 import { getSessionUser } from "@/lib/auth/session";
 import { getWishlistSlugs } from "@/lib/account/queries";
+import { getCompareSlugs } from "@/lib/catalog/compare";
 import { WishlistButton } from "@/components/account/forms";
+import { CompareButton } from "@/components/compare-controls";
 
 /**
  * Product detail (documentation section 8.2). A server component: everything
  * is read here and the interactive pieces receive it as props.
  */
 export async function ProductDetail({ product }: { product: ProductDetailData }) {
-  const [related, user, saved] = await Promise.all([
+  const [related, user, saved, comparing] = await Promise.all([
     getRelatedProducts(product.slug, product.categorySlug),
     getSessionUser(),
     getWishlistSlugs(),
+    getCompareSlugs(),
   ]);
 
   const inStock = product.variants.some(v => v.stock > 0);
@@ -56,6 +59,15 @@ export async function ProductDetail({ product }: { product: ProductDetailData })
         />
 
         <PincodeCheck/>
+
+        <div className="detail-compare">
+          <CompareButton slug={product.slug} active={comparing.includes(product.slug)} wide/>
+          {comparing.length > 1 && (
+            <Link className="text-link" href="/compare">
+              Compare {comparing.length} batteries <Icon name="arrow" size={14}/>
+            </Link>
+          )}
+        </div>
 
         <div className="product-assurances">
           <span><Icon name="truck" size={16}/> Free delivery</span>
@@ -137,7 +149,9 @@ export async function ProductDetail({ product }: { product: ProductDetailData })
         <Eyebrow>YOU MIGHT ALSO CONSIDER</Eyebrow>
         <h2>Related batteries</h2>
         <div className="battery-product-grid">
-          {related.map(p => <ProductCard key={p.slug} product={p} saved={saved.has(p.slug)}/>)}
+          {related.map(p => (
+            <ProductCard key={p.slug} product={p} saved={saved.has(p.slug)} comparing={comparing.includes(p.slug)}/>
+          ))}
         </div>
       </section>
     )}

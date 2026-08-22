@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Eyebrow, SectionTitle, Breadcrumb, BatteryVisual, InfoCard, ProductCard } from "@/components/ui";
 import { VehicleFinder } from "@/components/vehicle-finder";
 import { getCatalogProducts, getFeaturedProducts, getFinderData } from "@/lib/catalog/queries";
+import { getCompareSlugs } from "@/lib/catalog/compare";
 import { getMenuData } from "@/lib/catalog/suggest";
 import { QuickFinder } from "@/components/chrome/quick-finder";
 import { ContactForm } from "@/components/contact-form";
@@ -13,7 +14,7 @@ const CATEGORY_MARKS: Record<string, string> = {
 };
 
 export async function HomePage() {
-  const [products, menu] = await Promise.all([getFeaturedProducts(4), getMenuData()]);
+  const [products, menu, comparing] = await Promise.all([getFeaturedProducts(4), getMenuData(), getCompareSlugs()]);
   return <main>
     {/* ──── HERO — Urgency-driven, inspired by BatteryWale / ExideCare ──── */}
     <section className="battery-hero"><div className="battery-hero-pattern"/><div className="battery-hero-copy"><Eyebrow>BENGALURU&apos;S #1 BATTERY REPLACEMENT</Eyebrow><h1>Dead battery?<br/><em>We&apos;ll be there<br/>in 2 hours.</em></h1><p>Genuine car, inverter, two-wheeler and solar batteries with doorstep delivery, free installation and old battery exchange — pay only after your vehicle starts.</p><div className="hero-actions"><Link className="button button-lime" href="/battery-finder">Find the right fit <Icon name="arrow"/></Link></div><div className="hero-proof"><div className="avatars"><i>PR</i><i>AK</i><i>SM</i><i>VN</i></div><div><strong>12,500+</strong> batteries installed across Bengaluru<br/>Rated <strong>4.8★</strong> by customers</div></div></div><div className="battery-hero-product"><img className="hero-photo" src="/images/hero-technician.jpg" alt="BatteryBooking technician installing a car battery at customer doorstep in Bengaluru" loading="eager"/><div className="hero-floating battery-float-one"><Icon name="shield" size={18}/><div><b>36M Free + 30M Pro-Rata</b><small>warranty breakdown</small></div></div><div className="hero-floating battery-float-two"><Icon name="check" size={18}/><div><b>Pay after installation</b><small>test it first, then pay</small></div></div><div className="hero-live"><i className="live-dot"/><span>Live technicians in Bengaluru</span></div></div></section>
@@ -37,7 +38,7 @@ export async function HomePage() {
     <section className="content-section how-it-works-section"><SectionTitle eyebrow="HOW IT WORKS" title="Battery replaced in 3 simple steps"/><div className="how-it-works"><div className="how-step"><img className="step-img" src="/images/step1-find.jpg" alt="Customer finding the right battery on their phone" loading="lazy"/><span>1</span><h3>Tell us your vehicle</h3><p>Use our finder or WhatsApp a photo of your old battery — we&apos;ll match it instantly.</p></div><div className="how-step"><img className="step-img" src="/images/step2-arrives.jpg" alt="Service van arriving at customer doorstep" loading="lazy"/><span>2</span><h3>Technician arrives</h3><p>A trained expert reaches your doorstep in 45 minutes on average across Bengaluru.</p></div><div className="how-step"><img className="step-img" src="/images/step3-pay.jpg" alt="Technician testing battery and customer paying" loading="lazy"/><span>3</span><h3>Pay after testing</h3><p>We install, test your vehicle, and you pay only when you&apos;re satisfied it works.</p></div></div></section>
 
     {/* ──── FEATURED PRODUCTS ──── */}
-    <section className="content-section product-section"><SectionTitle eyebrow="MOST CHOSEN IN BENGALURU" title="Batteries people rely on" link="/products"/><div className="battery-product-grid">{products.slice(0, 4).map(product => <ProductCard product={product} key={product.name}/>)}</div></section>
+    <section className="content-section product-section"><SectionTitle eyebrow="MOST CHOSEN IN BENGALURU" title="Batteries people rely on" link="/products"/><div className="battery-product-grid">{products.slice(0, 4).map(product => <ProductCard product={product} key={product.slug} comparing={comparing.includes(product.slug)}/>)}</div></section>
 
     {/* ──── BRANDS ──── */}
     {menu.brands.length > 0 && (
@@ -80,10 +81,6 @@ export async function FinderPage() {
     <VehicleFinder categories={finder.categories} batteries={finder.batteries} groupSpec={finder.groupSpec}/>
   </main>;
 }
-
-export async function ComparePage() { const products = await getCatalogProducts({ limit: 3 }); return <main className="page-wrap"><Breadcrumb items={["Compare batteries"]}/><section className="page-head"><Eyebrow>MAKE A CLEAR CHOICE</Eyebrow><h1>Compare batteries,<br/><em>side by side.</em></h1><p>Review capacity, warranty and fit in one simple place.</p></section><div className="compare-grid"><div className="compare-labels"><div className="compare-header"><span>Compare up to four</span><h3>Specifications</h3></div>{["Price", "Capacity", "Type", "Warranty", "Installation", "Exchange"].map(label => <b key={label}>{label}</b>)}</div>{products.slice(0, 3).map(product => <div className="compare-product" key={product.name}><div className={`compare-heading ${product.tone}`}><button aria-label="Remove product"><Icon name="close" size={14}/></button><BatteryVisual tone={product.tone} compact/><small>{product.category}</small><h3>{product.name}</h3></div><strong>{product.price}</strong><span>{product.spec}</span><span>{product.category}</span><span>{product.warranty}</span><span>Included</span><span>Available</span></div>)}</div></main>; }
-
-
 
 export function ContentPage({ page }: { page: string }) { const content: Record<string, [string, string, string]> = { about: ["ABOUT BATTERYBOOKING", "The dependable way to buy a battery.", "BatteryBooking is a Bengaluru-born battery store built around simple choices, clear pricing and proper installation."], contact: ["CONTACT BATTERYBOOKING", "A helpful answer is close by.", "Get advice on the right battery, an order or a warranty from our power desk."], warranty: ["WARRANTY", "Protection that keeps up with you.", "Manufacturer warranty made clear and easy to keep track of."], "shipping-returns": ["DELIVERY & RETURNS", "Straightforward from checkout to doorstep.", "How delivery, installation, old battery exchange and returns work."], faq: ["HELP CENTRE", "Questions? Let’s get you powered.", "Quick answers about fit, installation, exchange and payments."], blog: ["BATTERY NOTES", "Smarter battery ownership starts here.", "Simple practical guides for cars, homes and two-wheelers."], "privacy-policy": ["PRIVACY", "Your data stays in your control.", "A clear explanation of what we collect and why."], "terms-conditions": ["TERMS", "The fine print, in plain language.", "The terms that apply when you shop with BatteryBooking."] };
   const [eyebrow, title, intro] = content[page] || content.about;

@@ -4,8 +4,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Product } from "@/data/catalog";
 import { finderCategories, type FinderCategory, type FitBattery } from "@/data/fitment";
 import {
-  toProduct, toFitBattery, toMakesByCategory, toGroupSpec,
-  type ProductRow, type VehicleRow,
+  toProduct, toFitBattery, toMakesByCategory, toGroupSpec, toCompareProduct,
+  type ProductRow, type VehicleRow, type CompareProduct,
 } from "./mappers";
 
 /**
@@ -22,7 +22,7 @@ const PRODUCT_SELECT = `
   product_variants ( stock_quantity, low_stock_threshold ),
   brands ( name ),
   categories ( name ),
-  product_specifications ( spec_key, spec_value, spec_unit ),
+  product_specifications ( spec_key, spec_value, spec_unit, display_order ),
   product_images ( url, alt_text, is_primary, sort_order )
 `;
 
@@ -155,6 +155,30 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
   if (error) fail("product detail", error);
   return data ? toProduct(data as unknown as ProductRow) : null;
+}
+
+/**
+ * The batteries on the comparison list, in the order they were added.
+ *
+ * A slug that no longer resolves — unpublished, renamed or deleted since it
+ * went on the list — is dropped rather than shown as a blank column.
+ */
+export async function getCompareProducts(slugs: string[]): Promise<CompareProduct[]> {
+  if (!isSupabaseConfigured || slugs.length === 0) return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_SELECT)
+    .in("slug", slugs)
+    .eq("status", "active");
+
+  if (error) fail("comparison products", error);
+
+  const bySlug = new Map(
+    (data as unknown as ProductRow[]).map(row => [row.slug, toCompareProduct(row)]),
+  );
+  return slugs.map(slug => bySlug.get(slug)).filter((p): p is CompareProduct => Boolean(p));
 }
 
 /**

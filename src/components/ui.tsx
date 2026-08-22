@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Product } from "@/data/catalog";
 import { WishlistButton } from "@/components/account/forms";
+import { CompareButton } from "@/components/compare-controls";
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const props = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -47,7 +48,7 @@ export function SectionTitle({ eyebrow, title, link }: { eyebrow: string; title:
 
 export function InfoCard({ icon, title, text }: { icon: string; title: string; text: string }) { return <article><span><Icon name={icon}/></span><h3>{title}</h3><p>{text}</p></article>; }
 
-export function ProductCard({ product, saved = false }: { product: Product; saved?: boolean }) {
+export function ProductCard({ product, saved = false, comparing = false }: { product: Product; saved?: boolean; comparing?: boolean }) {
   const soldOut = product.stock <= 0;
   return <article className="battery-product">
     <div className={`battery-product-art ${product.tone}${product.image ? " has-photo" : ""}`}>
@@ -73,6 +74,7 @@ export function ProductCard({ product, saved = false }: { product: Product; save
         </ul>
       )}
       <Link href={`/products/${product.slug}`}>View details <Icon name="arrow" size={15}/></Link>
+      <CompareButton slug={product.slug} active={comparing}/>
     </div>
   </article>;
 }

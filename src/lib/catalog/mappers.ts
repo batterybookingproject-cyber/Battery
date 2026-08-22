@@ -9,7 +9,7 @@ import { inr } from "@/lib/format";
  * rows pulled straight out of Postgres.
  */
 
-export type SpecRow = { spec_key: string; spec_value: string; spec_unit: string | null };
+export type SpecRow = { spec_key: string; spec_value: string; spec_unit: string | null; display_order?: number | null };
 
 export type ProductRow = {
   slug: string;
@@ -127,6 +127,40 @@ export function toProduct(row: ProductRow): Product {
     image: photo?.url ?? null,
     imageAlt: photo?.alt_text || row.title,
     ...(row.badge ? { tag: row.badge } : {}),
+  };
+}
+
+export type CompareProduct = Product & {
+  brand: string;
+  /** Raw figures, so the table can mark the best price, capacity and warranty. */
+  priceValue: number;
+  capacityAh: number;
+  warrantyMonths: number;
+  /** Every structured specification, in the order the admin arranged them. */
+  specs: { key: string; value: string }[];
+};
+
+/**
+ * A catalogue product with the extra fields the comparison table lines up.
+ *
+ * The specification list is carried through whole rather than being narrowed
+ * to a fixed set of keys, so a battery described with an unusual attribute
+ * still gets its own row instead of quietly disappearing from the comparison.
+ */
+export function toCompareProduct(row: ProductRow): CompareProduct {
+  const capacity = specValue(row.product_specifications, "Capacity") ?? "";
+  return {
+    ...toProduct(row),
+    brand: row.brands?.name ?? "",
+    priceValue: row.price,
+    capacityAh: Number.parseFloat(capacity.replace(/[^0-9.]/g, "")) || 0,
+    warrantyMonths: row.warranty_months,
+    specs: [...row.product_specifications]
+      .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+      .map(s => ({
+        key: s.spec_key,
+        value: s.spec_unit ? `${s.spec_value} ${s.spec_unit}` : s.spec_value,
+      })),
   };
 }
 
