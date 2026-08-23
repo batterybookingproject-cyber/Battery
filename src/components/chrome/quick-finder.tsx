@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import type { VehicleMatch, FittingBattery } from "@/lib/catalog/quick-finder";
 
@@ -30,11 +30,38 @@ export function QuickFinder() {
   const [batteries, setBatteries] = useState<FittingBattery[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(true);
   const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Changing category invalidates whatever was found for the previous one.
   useEffect(() => {
-    setTerm(""); setVehicles([]); setSelected(null); setBatteries([]); setSearched(false);
+    setTerm(""); setVehicles([]); setSelected(null); setBatteries([]); setSearched(false); setShowDropdown(true);
+  }, [category]);
+
+  // Perform the actual vehicle search.
+  const doSearch = useCallback(async (searchTerm: string, signal?: AbortSignal) => {
+    if (searchTerm.trim().length < 2) {
+      setVehicles([]); setSearched(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await fetch(
+        `/api/fitment?category=${encodeURIComponent(category)}&q=${encodeURIComponent(searchTerm)}`,
+        { signal },
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setVehicles(data.vehicles ?? []);
+        setSearched(true);
+        setShowDropdown(true);
+      }
+    } catch {
+      // aborted or offline — keep what is on screen
+    } finally {
+      setLoading(false);
+    }
   }, [category]);
 
   // Debounced vehicle lookup, aborting the previous request so a slow early
@@ -44,32 +71,17 @@ export function QuickFinder() {
     if (term.trim().length < 2) { setVehicles([]); setSearched(false); return; }
 
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const response = await fetch(
-          `/api/fitment?category=${encodeURIComponent(category)}&q=${encodeURIComponent(term)}`,
-          { signal: controller.signal },
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setVehicles(data.vehicles ?? []);
-          setSearched(true);
-        }
-      } catch {
-        // aborted or offline — keep what is on screen
-      } finally {
-        setLoading(false);
-      }
-    }, 220);
+    const timer = setTimeout(() => doSearch(term, controller.signal), 300);
 
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [term, category, selected]);
+  }, [term, selected, doSearch]);
 
   // Dismiss the dropdown when focus moves elsewhere.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(event.target as Node)) setVehicles([]);
+      if (boxRef.current && !boxRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
     };
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
@@ -78,6 +90,7 @@ export function QuickFinder() {
   async function choose(vehicle: VehicleMatch) {
     setSelected(vehicle);
     setVehicles([]);
+    setShowDropdown(false);
     setTerm(vehicle.label);
     setLoading(true);
     try {
@@ -92,8 +105,36 @@ export function QuickFinder() {
   }
 
   function reset() {
-    setSelected(null); setBatteries([]); setTerm(""); setSearched(false);
+    setSelected(null); setBatteries([]); setTerm(""); setSearched(false); setShowDropdown(true);
+    // Re-focus the input after reset so the user can start typing immediately.
+    setTimeout(() => inputRef.current?.focus(), 50);
   }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      // If there are results already, choose the first one.
+      if (vehicles.length > 0) {
+        choose(vehicles[0]);
+      } else if (term.trim().length >= 2) {
+        // Force an immediate search (skip debounce).
+        doSearch(term);
+      }
+    }
+    // Arrow keys and Escape for the dropdown.
+    if (e.key === "Escape") {
+      setShowDropdown(false);
+    }
+  }
+
+  // Re-open dropdown when the input is focused and there are results.
+  function handleFocus() {
+    if (vehicles.length > 0 || (searched && !selected)) {
+      setShowDropdown(true);
+    }
+  }
+
+  const visibleVehicles = showDropdown ? vehicles : [];
 
   return <section className="replacement-strip quick-finder">
     <div>
@@ -117,18 +158,23 @@ export function QuickFinder() {
 
     <div className="replacement-input" ref={boxRef}>
       <input
+        ref={inputRef}
         value={term}
         onChange={e => { setTerm(e.target.value); if (selected) { setSelected(null); setBatteries([]); } }}
+        onKeyDown={handleKeyDown}
+        onFocus={handleFocus}
         placeholder={PLACEHOLDERS[category]}
         aria-label={PLACEHOLDERS[category]}
+        autoComplete="off"
       />
+      {loading && !selected && <span className="quick-spinner" aria-label="Searching…" />}
       {selected
         ? <button className="quick-reset" onClick={reset}>Change</button>
         : <Link href="/battery-finder">Start finder <Icon name="arrow"/></Link>}
 
-      {vehicles.length > 0 && (
+      {visibleVehicles.length > 0 && (
         <ul className="quick-results" role="listbox">
-          {vehicles.map(vehicle => (
+          {visibleVehicles.map(vehicle => (
             <li key={vehicle.id}>
               <button onClick={() => choose(vehicle)}>
                 <span><b>{vehicle.make} {vehicle.model}</b>
@@ -141,9 +187,9 @@ export function QuickFinder() {
         </ul>
       )}
 
-      {searched && !loading && vehicles.length === 0 && !selected && (
+      {showDropdown && searched && !loading && vehicles.length === 0 && !selected && (
         <p className="quick-empty">
-          No {category.toLowerCase()} matches “{term}”. <Link href="/battery-finder">Browse the finder</Link>
+          No {category.toLowerCase()} matches &ldquo;{term}&rdquo;. <Link href="/battery-finder">Browse the finder</Link>
         </p>
       )}
     </div>

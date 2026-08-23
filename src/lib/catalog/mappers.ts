@@ -126,6 +126,9 @@ export function toProduct(row: ProductRow): Product {
     tone: row.tone,
     image: photo?.url ?? null,
     imageAlt: photo?.alt_text || row.title,
+    brand: row.brands?.name ?? "",
+    warrantyMonths: row.warranty_months,
+    voltage: specValue(row.product_specifications, "Voltage") ?? "",
     ...(row.badge ? { tag: row.badge } : {}),
   };
 }

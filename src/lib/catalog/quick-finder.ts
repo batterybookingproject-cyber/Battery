@@ -62,7 +62,7 @@ export async function findVehicles(category: string, term: string, limit = 8): P
     .from("vehicles")
     .select("id, make, model, variant, year_from, year_to, fitment_group")
     .eq("vehicle_type", vehicleType)
-    .or(`make.ilike.%${safe}%,model.ilike.%${safe}%`)
+    .or(`make.ilike.%${safe}%,model.ilike.%${safe}%,variant.ilike.%${safe}%`)
     .order("make").order("model")
     .limit(limit);
 
@@ -85,47 +85,50 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
   if (!isSupabaseConfigured || !group) return [];
 
   const supabase = await createClient();
-  const { data } = await supabase
+
+  // Step 1: find product IDs whose specs match the fitment group.
+  // Uses ilike for case-insensitive matching so "DIN50" matches "din50" etc.
+  const { data: specRows } = await supabase
     .from("product_specifications")
-    .select(`
-      products!inner (
-        slug, title, price, compare_at_price, core_charge, warranty_months, tone, status,
-        brands ( name ),
-        product_variants ( stock_quantity ),
-        product_specifications ( spec_key, spec_value, spec_unit )
-      )
-    `)
+    .select("product_id")
     .in("spec_key", [...FITMENT_SPEC_KEYS])
-    .eq("spec_value", group)
-    .eq("products.status", "active")
+    .ilike("spec_value", group);
+
+  const productIds = [...new Set((specRows ?? []).map(r => r.product_id))];
+  if (productIds.length === 0) return [];
+
+  // Step 2: fetch full product details for those IDs.
+  // Querying from `products` avoids the self-referencing nested select
+  // (product_specifications → products → product_specifications) that
+  // causes PostgREST to silently return empty results.
+  const { data } = await supabase
+    .from("products")
+    .select(`
+      slug, title, price, compare_at_price, core_charge, warranty_months, tone,
+      brands ( name ),
+      product_variants ( stock_quantity ),
+      product_specifications ( spec_key, spec_value, spec_unit )
+    `)
+    .in("id", productIds)
+    .eq("status", "active")
     .limit(limit);
 
   type Row = {
-    products: {
-      slug: string; title: string; price: number; compare_at_price: number | null;
-      core_charge: number; warranty_months: number; tone: string;
-      brands: { name: string } | null;
-      product_variants: { stock_quantity: number }[];
-      product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];
-    } | null;
+    slug: string; title: string; price: number; compare_at_price: number | null;
+    core_charge: number; warranty_months: number; tone: string;
+    brands: { name: string } | null;
+    product_variants: { stock_quantity: number }[];
+    product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];
   };
 
-  // A product carrying both "Fitment group" and "Case" matches twice, so the
-  // same battery would otherwise be listed once per spec row.
-  const seen = new Set<string>();
-
   return ((data ?? []) as unknown as Row[])
-    .flatMap(row => {
-      const p = row.products;
-      if (!p || seen.has(p.slug)) return [];
-      seen.add(p.slug);
-
+    .map(p => {
       const capacitySpec = p.product_specifications.find(s => s.spec_key === "Capacity");
       const capacity = capacitySpec
         ? `${capacitySpec.spec_value}${capacitySpec.spec_unit ? ` ${capacitySpec.spec_unit}` : ""}`
         : "";
 
-      return [{
+      return {
         slug: p.slug,
         title: p.title,
         brand: p.brands?.name ?? null,
@@ -139,7 +142,7 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
           : "",
         stock: p.product_variants.reduce((n, v) => n + v.stock_quantity, 0),
         tone: p.tone,
-      }];
+      };
     })
     .sort((a, b) => Number(a.price.replace(/[^0-9]/g, "")) - Number(b.price.replace(/[^0-9]/g, "")));
 }

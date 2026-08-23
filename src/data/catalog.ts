@@ -18,6 +18,8 @@ export type Product = {
   spec: string;
   feature: string;
   warranty: string;
+  /** Raw warranty months for filtering. */
+  warrantyMonths: number;
   tone: string;
   tag?: string;
   stock: number;
@@ -26,4 +28,8 @@ export type Product = {
   /** Primary uploaded photo. Null falls back to the illustrated battery. */
   image: string | null;
   imageAlt: string;
+  /** Brand name, e.g. "Amaron", "Exide". */
+  brand: string;
+  /** Voltage from specs, e.g. "12 V". */
+  voltage: string;
 };

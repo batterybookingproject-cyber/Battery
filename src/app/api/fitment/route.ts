@@ -10,21 +10,29 @@ import { findVehicles, findBatteriesForGroup } from "@/lib/catalog/quick-finder"
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const params = new URL(request.url).searchParams;
-  const group = params.get("group");
+  try {
+    const params = new URL(request.url).searchParams;
+    const group = params.get("group");
 
-  if (group) {
+    if (group) {
+      return NextResponse.json(
+        { batteries: await findBatteriesForGroup(group) },
+        { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } },
+      );
+    }
+
+    const category = params.get("category") ?? "Car";
+    const q = params.get("q") ?? "";
+
     return NextResponse.json(
-      { batteries: await findBatteriesForGroup(group) },
-      { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } },
+      { vehicles: await findVehicles(category, q) },
+      { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } },
+    );
+  } catch (error) {
+    console.error("[fitment API]", error);
+    return NextResponse.json(
+      { vehicles: [], batteries: [], error: "Search failed" },
+      { status: 500 },
     );
   }
-
-  const category = params.get("category") ?? "Car";
-  const q = params.get("q") ?? "";
-
-  return NextResponse.json(
-    { vehicles: await findVehicles(category, q) },
-    { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } },
-  );
 }

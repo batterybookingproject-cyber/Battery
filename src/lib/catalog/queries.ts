@@ -59,6 +59,10 @@ export type CatalogFilters = {
   minPrice?: number;
   maxPrice?: number;
   inStockOnly?: boolean;
+  /** Warranty in months, matched against the warranty_months column. */
+  warrantyMonths?: number;
+  /** Voltage value, matched against the Voltage specification. */
+  voltage?: string;
   sort?: CatalogSort;
   limit?: number;
 };
@@ -84,7 +88,7 @@ const SORT_COLUMNS: Record<CatalogSort, { column: string; ascending: boolean }[]
 
 /** Catalogue grid with faceted filtering, search and sorting (section 8.1). */
 export async function getCatalogProducts(filters: CatalogFilters = {}): Promise<Product[]> {
-  const { categorySlug, brandSlug, query: term, capacity, minPrice, maxPrice, inStockOnly, sort = "featured", limit = 48 } = filters;
+  const { categorySlug, brandSlug, query: term, capacity, minPrice, maxPrice, inStockOnly, warrantyMonths, voltage, sort = "featured", limit = 48 } = filters;
 
   if (!isSupabaseConfigured) return [];
 
@@ -117,6 +121,7 @@ export async function getCatalogProducts(filters: CatalogFilters = {}): Promise<
 
   if (minPrice !== undefined) query = query.gte("price", minPrice);
   if (maxPrice !== undefined) query = query.lte("price", maxPrice);
+  if (warrantyMonths !== undefined) query = query.eq("warranty_months", warrantyMonths);
 
   for (const { column, ascending } of SORT_COLUMNS[sort] ?? SORT_COLUMNS.featured) {
     query = query.order(column, { ascending });
@@ -127,9 +132,10 @@ export async function getCatalogProducts(filters: CatalogFilters = {}): Promise<
 
   let rows = (data as unknown as ProductRow[]).map(toProduct);
 
-  // Capacity lives in product_specifications and stock across variants, so both
-  // are narrowed after mapping rather than in SQL.
+  // Capacity and voltage live in product_specifications and stock across
+  // variants, so these are narrowed after mapping rather than in SQL.
   if (capacity) rows = rows.filter(p => p.spec.startsWith(capacity));
+  if (voltage) rows = rows.filter(p => p.voltage.startsWith(voltage));
   if (inStockOnly) rows = rows.filter(p => p.stock > 0);
 
   return rows;
@@ -140,6 +146,56 @@ export async function getCapacityFacets(categorySlug?: string): Promise<string[]
   const products = await getCatalogProducts({ categorySlug, limit: 200 });
   const values = new Set(products.map(p => p.spec.replace(/[^0-9]/g, "")).filter(Boolean));
   return [...values].sort((a, b) => Number(a) - Number(b));
+}
+
+/** Distinct brand names present in the catalogue, for the filter sidebar. */
+export async function getBrandFacets(categorySlug?: string): Promise<{ name: string; slug: string }[]> {
+  const products = await getCatalogProducts({ categorySlug, limit: 200 });
+  const seen = new Map<string, string>();
+  for (const p of products) {
+    if (p.brand && !seen.has(p.brand)) {
+      seen.set(p.brand, p.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+    }
+  }
+  return [...seen.entries()].map(([name, slug]) => ({ name, slug })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Distinct warranty durations present in the catalogue, for the filter sidebar. */
+export async function getWarrantyFacets(categorySlug?: string): Promise<number[]> {
+  const products = await getCatalogProducts({ categorySlug, limit: 200 });
+  const values = new Set(products.map(p => p.warrantyMonths).filter(Boolean));
+  return [...values].sort((a, b) => a - b);
+}
+
+/** Distinct voltages present in the catalogue, for the filter sidebar. */
+export async function getVoltageFacets(categorySlug?: string): Promise<string[]> {
+  const products = await getCatalogProducts({ categorySlug, limit: 200 });
+  const values = new Set(products.map(p => p.voltage.replace(/[^0-9]/g, "")).filter(Boolean));
+  return [...values].sort((a, b) => Number(a) - Number(b));
+}
+
+/** Fetch category image_url and name by slug, for the catalog hero background. */
+export async function getCategoryBySlug(slug: string): Promise<{ name: string; image_url: string | null } | null> {
+  if (!isSupabaseConfigured) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("categories")
+    .select("name, image_url")
+    .eq("slug", slug)
+    .maybeSingle();
+  return data;
+}
+
+/** Fetch all active categories with their images, for the vehicle finder. */
+export async function getCategoryImages(): Promise<{ slug: string; name: string; image_url: string | null }[]> {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("categories")
+    .select("slug, name, image_url")
+    .eq("is_active", true)
+    .order("sort_order");
+  return data ?? [];
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

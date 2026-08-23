@@ -3,7 +3,7 @@ import { Eyebrow, Breadcrumb, BatteryVisual, ProductCard } from "@/components/ui
 import { VehicleFinder } from "@/components/vehicle-finder";
 import { CatalogToolbar, CatalogFilters, type FilterState } from "@/components/catalog-filters";
 import { collectionCategories } from "@/data/fitment";
-import { getCatalogProducts, getCapacityFacets, getFinderData, type CatalogSort } from "@/lib/catalog/queries";
+import { getCatalogProducts, getCapacityFacets, getBrandFacets, getWarrantyFacets, getVoltageFacets, getCategoryBySlug, getFinderData, type CatalogSort } from "@/lib/catalog/queries";
 import { getCompareSlugs } from "@/lib/catalog/compare";
 import { getMenuData } from "@/lib/catalog/suggest";
 
@@ -35,31 +35,45 @@ export async function CatalogPage({
     : section === "brands" && slug ? `/brands/${slug}`
     : `/${section}`;
 
-  const [products, capacities, finder, menu, comparing] = await Promise.all([
+  const effectiveBrandSlug = filters.brand || brandSlug;
+
+  const [products, capacities, brands, warranties, voltages, finder, menu, comparing] = await Promise.all([
     getCatalogProducts({
       categorySlug,
-      brandSlug,
+      brandSlug: effectiveBrandSlug,
       query: filters.q,
       capacity: filters.capacity,
       minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
       maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
       inStockOnly: filters.inStock === "1",
+      warrantyMonths: filters.warranty ? Number(filters.warranty) : undefined,
+      voltage: filters.voltage,
       sort: (filters.sort as CatalogSort) ?? "featured",
     }),
     getCapacityFacets(categorySlug),
+    getBrandFacets(categorySlug),
+    getWarrantyFacets(categorySlug),
+    getVoltageFacets(categorySlug),
     getFinderData(),
     getMenuData(),
     getCompareSlugs(),
   ]);
 
   const fitConfig = fitCategory ? finder.categories[fitCategory] : undefined;
-  const filtered = Boolean(filters.q || filters.capacity || filters.minPrice || filters.maxPrice || filters.inStock);
+  const filtered = Boolean(filters.q || filters.capacity || filters.minPrice || filters.maxPrice || filters.inStock || filters.brand || filters.warranty || filters.voltage);
+
+  // Fetch category banner image uploaded via admin panel.
+  const categoryInfo = categorySlug ? await getCategoryBySlug(categorySlug) : null;
+  const heroImage = categoryInfo?.image_url;
+  const heroStyle = heroImage
+    ? { background: `linear-gradient(90deg,#111827ee 0%,#111827cc 35%,#11182766 60%,#11182722 80%,transparent 100%),url('${heroImage}') center/cover,#111827` }
+    : undefined;
 
   const browse = <>
     {fitConfig && <div className="fitment-or"><span>or browse the full range</span></div>}
     <CatalogToolbar action={action} count={products.length} state={filters}/>
     <div className="catalog-layout">
-      <CatalogFilters action={action} capacities={capacities} state={filters}/>
+      <CatalogFilters action={action} capacities={capacities} brands={brands} warranties={warranties} voltages={voltages} state={filters}/>
       {products.length === 0 ? (
         // An empty catalogue and an over-narrow filter need different advice.
         filtered ? (
@@ -88,12 +102,11 @@ export async function CatalogPage({
 
   return <main className="page-wrap">
     <Breadcrumb items={[section === "collections" ? "Shop" : section, title]}/>
-    <section className="catalog-hero">
+    <section className={`catalog-hero${slug ? ` hero-${slug}` : ""}`} style={heroStyle}>
       <div>
         <Eyebrow>{section === "deals" ? "LIMITED TIME OFFERS" : "BATTERY CATALOGUE"}</Eyebrow>
         <h1>{title}</h1><p>{copy}</p>
       </div>
-      <BatteryVisual tone={section === "deals" ? "orange" : "olive"} compact/>
     </section>
     {section === "brands" && !slug
       ? menu.brands.length === 0

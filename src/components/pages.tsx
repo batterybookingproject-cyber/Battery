@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Icon, Eyebrow, SectionTitle, Breadcrumb, BatteryVisual, InfoCard, ProductCard } from "@/components/ui";
 import { VehicleFinder } from "@/components/vehicle-finder";
-import { getCatalogProducts, getFeaturedProducts, getFinderData } from "@/lib/catalog/queries";
+import { getCatalogProducts, getFeaturedProducts, getFinderData, getCategoryImages } from "@/lib/catalog/queries";
+import { collectionCategories } from "@/data/fitment";
 import { getCompareSlugs } from "@/lib/catalog/compare";
 import { getMenuData } from "@/lib/catalog/suggest";
 import { QuickFinder } from "@/components/chrome/quick-finder";
@@ -70,7 +71,17 @@ export async function HomePage() {
 }
 
 export async function FinderPage() {
-  const finder = await getFinderData();
+  const [finder, categoryImages] = await Promise.all([
+    getFinderData(),
+    getCategoryImages(),
+  ]);
+  // Map DB category slug → finder category name using collectionCategories.
+  // e.g. slug "car-batteries" → collectionCategories value "Car" → image_url
+  const imageMap: Record<string, string | null> = {};
+  for (const cat of categoryImages) {
+    const finderName = collectionCategories[cat.slug];
+    if (finderName && cat.image_url) imageMap[finderName] = cat.image_url;
+  }
   return <main className="finder-page">
     <Breadcrumb items={["Battery finder"]}/>
     <section className="finder-page-intro">
@@ -78,7 +89,7 @@ export async function FinderPage() {
       <h1>Find the battery<br/><em>built for you.</em></h1>
       <p>Pick what needs power, choose the brand, then the exact model — we will show only the batteries that actually fit.</p>
     </section>
-    <VehicleFinder categories={finder.categories} batteries={finder.batteries} groupSpec={finder.groupSpec}/>
+    <VehicleFinder categories={finder.categories} batteries={finder.batteries} groupSpec={finder.groupSpec} categoryImages={imageMap}/>
   </main>;
 }
 

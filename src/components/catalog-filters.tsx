@@ -9,7 +9,13 @@ export type FilterState = {
   maxPrice?: string;
   inStock?: string;
   sort?: string;
+  brand?: string;
+  warranty?: string;
+  voltage?: string;
 };
+
+/** All filter keys that the sidebar manages (excludes sort). */
+const FILTER_KEYS = ["q", "capacity", "minPrice", "maxPrice", "inStock", "brand", "warranty", "voltage"] as const;
 
 /**
  * Faceted filter sidebar and sort bar (documentation section 8.1).
@@ -23,7 +29,7 @@ export function CatalogToolbar({
   return (
     <form className="catalog-toolbar" action={action} method="get">
       {/* Carry the sidebar's selections through when only the sort changes. */}
-      {(["q", "capacity", "minPrice", "maxPrice", "inStock"] as const).map(key =>
+      {FILTER_KEYS.map(key =>
         state[key] ? <input key={key} type="hidden" name={key} value={state[key]}/> : null)}
       <button type="submit"><Icon name="filter" size={15}/> Filters</button>
       <span><b>{count} {count === 1 ? "product" : "products"}</b> ready for Bengaluru</span>
@@ -39,9 +45,16 @@ export function CatalogToolbar({
 }
 
 export function CatalogFilters({
-  action, capacities, state,
-}: { action: string; capacities: string[]; state: FilterState }) {
-  const active = Boolean(state.q || state.capacity || state.minPrice || state.maxPrice || state.inStock);
+  action, capacities, brands, warranties, voltages, state,
+}: {
+  action: string;
+  capacities: string[];
+  brands: { name: string; slug: string }[];
+  warranties: number[];
+  voltages: string[];
+  state: FilterState;
+}) {
+  const active = FILTER_KEYS.some(key => Boolean(state[key]));
 
   return (
     <aside>
@@ -56,14 +69,56 @@ export function CatalogFilters({
           </div>
         </details>
 
+        {brands.length > 0 && (
+          <details open={Boolean(state.brand)}>
+            <summary>Brand<Icon name="plus" size={14}/></summary>
+            <div>
+              <label><input type="radio" name="brand" value="" defaultChecked={!state.brand}/> All brands</label>
+              {brands.map(b => (
+                <label key={b.slug}>
+                  <input type="radio" name="brand" value={b.slug} defaultChecked={state.brand === b.slug}/> {b.name}
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+
         {capacities.length > 0 && (
-          <details open>
+          <details open={Boolean(state.capacity)}>
             <summary>Capacity<Icon name="plus" size={14}/></summary>
             <div>
               <label><input type="radio" name="capacity" value="" defaultChecked={!state.capacity}/> Any capacity</label>
               {capacities.map(value => (
                 <label key={value}>
                   <input type="radio" name="capacity" value={value} defaultChecked={state.capacity === value}/> {value} Ah
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+
+        {warranties.length > 0 && (
+          <details open={Boolean(state.warranty)}>
+            <summary>Warranty<Icon name="plus" size={14}/></summary>
+            <div>
+              <label><input type="radio" name="warranty" value="" defaultChecked={!state.warranty}/> Any warranty</label>
+              {warranties.map(value => (
+                <label key={value}>
+                  <input type="radio" name="warranty" value={String(value)} defaultChecked={state.warranty === String(value)}/> {value} months
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+
+        {voltages.length > 0 && (
+          <details open={Boolean(state.voltage)}>
+            <summary>Voltage<Icon name="plus" size={14}/></summary>
+            <div>
+              <label><input type="radio" name="voltage" value="" defaultChecked={!state.voltage}/> Any voltage</label>
+              {voltages.map(value => (
+                <label key={value}>
+                  <input type="radio" name="voltage" value={value} defaultChecked={state.voltage === value}/> {value} V
                 </label>
               ))}
             </div>

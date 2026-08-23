@@ -50,8 +50,8 @@ export function InfoCard({ icon, title, text }: { icon: string; title: string; t
 
 export function ProductCard({ product, saved = false, comparing = false }: { product: Product; saved?: boolean; comparing?: boolean }) {
   const soldOut = product.stock <= 0;
-  return <article className="battery-product">
-    <div className={`battery-product-art ${product.tone}${product.image ? " has-photo" : ""}`}>
+  return <article className="battery-product" style={{ position: "relative" }}>
+    <div className={`battery-product-art ${product.tone}${product.image ? " has-photo" : ""}`} style={{ position: "relative", zIndex: 2 }}>
       {product.tag && <span>{product.tag}</span>}
       <WishlistButton slug={product.slug} saved={saved}/>
       {/* A real photo replaces the illustration, never sits on top of it. */}
@@ -73,8 +73,8 @@ export function ProductCard({ product, saved = false, comparing = false }: { pro
           <li><span>Without old battery</span><b>{product.priceWithoutExchange}</b></li>
         </ul>
       )}
-      <Link href={`/products/${product.slug}`}>View details <Icon name="arrow" size={15}/></Link>
-      <CompareButton slug={product.slug} active={comparing}/>
+      <Link href={`/products/${product.slug}`} style={{ position: "absolute", inset: 0, zIndex: 1 }} aria-label={`View ${product.name} details`}/>
+      <div style={{ position: "relative", zIndex: 2 }}><CompareButton slug={product.slug} active={comparing}/></div>
     </div>
   </article>;
 }

@@ -11,10 +11,12 @@ export type FinderProps = {
   batteries: FitBattery[];
   groupSpec: Record<string, string>;
   lockedCategory?: string;
+  /** Category name → image URL from admin panel. */
+  categoryImages?: Record<string, string | null>;
   children?: ReactNode;
 };
 
-export function VehicleFinder({ categories: finderCategories, batteries: fitBatteries, groupSpec, lockedCategory = "", children }: FinderProps) {
+export function VehicleFinder({ categories: finderCategories, batteries: fitBatteries, groupSpec, lockedCategory = "", categoryImages = {}, children }: FinderProps) {
   const [category, setCategory] = useState(lockedCategory);
   const [makeName, setMakeName] = useState("");
   const [modelKey, setModelKey] = useState("");
@@ -57,8 +59,10 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           <h2>What needs a new battery?</h2>
           <p className="finder-hint">Choose a category to see the brands we carry fitment data for.</p>
           <div className="finder-options">
-            {Object.entries(finderCategories).map(([name, item]) => <button key={name} onClick={() => chooseCategory(name)}>
-              <span>{item.symbol}</span>{name}
+            {Object.entries(finderCategories).map(([name, item]) => <button key={name} onClick={() => chooseCategory(name)} className={categoryImages[name] ? "has-image" : ""}>
+              {categoryImages[name]
+                ? <img src={categoryImages[name]!} alt={name} className="finder-cat-img"/>
+                : <span>{item.symbol}</span>}{name}
             </button>)}
           </div>
         </>}
@@ -126,8 +130,8 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           )}
 
           <div className="fitment-results">
-            {matches.map(battery => <article className="fitment-card" key={battery.name}>
-              <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}${battery.image ? " has-photo" : ""}`}>
+            {matches.map(battery => <article className="fitment-card" key={battery.name} style={{ position: "relative" }}>
+              <div className={`fitment-art ${battery.tone} kind-${groupKind(battery.group)}${battery.image ? " has-photo" : ""}`} style={{ position: "relative", zIndex: 2 }}>
                 {battery.tag && <span>{battery.tag}</span>}
                 {battery.image
                   ? <img className="product-photo" src={battery.image} alt={battery.imageAlt} loading="lazy"/>
@@ -147,7 +151,8 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
                   <del>{inr(battery.mrp)}</del>
                   <b>{Math.round((1 - battery.price / battery.mrp) * 100)}% off</b>
                 </div>
-                <div className="fitment-actions">
+                <Link href={`/products/${slugify(battery.name)}`} style={{ position: "absolute", inset: 0, zIndex: 1 }} aria-label={`View ${battery.name} details`}/>
+                <div className="fitment-actions" style={{ position: "relative", zIndex: 2 }}>
                   <Link className="button button-dark" href={`/products/${slugify(battery.name)}`}>View battery <Icon name="arrow"/></Link>
                   <Link className="button button-light" href="/cart">Add to cart</Link>
                 </div>
