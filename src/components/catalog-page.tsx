@@ -46,7 +46,7 @@ export async function CatalogPage({
       minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
       maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
       inStockOnly: filters.inStock === "1",
-      warrantyMonths: filters.warranty ? Number(filters.warranty) : undefined,
+      warrantyMonths: filters.warranty,
       voltage: filters.voltage,
       sort: (filters.sort as CatalogSort) ?? "featured",
     }),
