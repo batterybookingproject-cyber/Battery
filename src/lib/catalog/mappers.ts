@@ -127,7 +127,7 @@ export function toProduct(row: ProductRow): Product {
     image: photo?.url ?? null,
     imageAlt: photo?.alt_text || row.title,
     brand: row.brands?.name ?? "",
-    warrantyMonths: row.warranty_months,
+    warrantyMonths: parseInt(row.warranty_months, 10) || 0,
     voltage: specValue(row.product_specifications, "Voltage") ?? "",
     ...(row.badge ? { tag: row.badge } : {}),
   };
@@ -157,7 +157,7 @@ export function toCompareProduct(row: ProductRow): CompareProduct {
     brand: row.brands?.name ?? "",
     priceValue: row.price,
     capacityAh: Number.parseFloat(capacity.replace(/[^0-9.]/g, "")) || 0,
-    warrantyMonths: row.warranty_months,
+    warrantyMonths: parseInt(row.warranty_months, 10) || 0,
     specs: [...row.product_specifications]
       .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
       .map(s => ({

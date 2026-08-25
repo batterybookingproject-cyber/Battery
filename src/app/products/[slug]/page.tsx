@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: product.title,
     description: `${product.title} — ${capacity}, ${product.warrantyMonths} months warranty. ${product.priceLabel} with free installation in Bengaluru.`,
+    keywords: [product.title, product.category, product.brand, "battery", "Bengaluru", "doorstep delivery", "price"].filter((k): k is string => Boolean(k)),
     alternates: { canonical: `/products/${slug}` },
     openGraph: {
       title: product.title,

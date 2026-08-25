@@ -133,7 +133,7 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
         title: p.title,
         brand: p.brands?.name ?? null,
         capacity,
-        warrantyMonths: p.warranty_months,
+        warrantyMonths: parseInt(p.warranty_months, 10) || 0,
         price: inr(p.price),
         priceWithoutExchange: inr(p.price + Number(p.core_charge ?? 0)),
         comparePrice: p.compare_at_price ? inr(p.compare_at_price) : null,

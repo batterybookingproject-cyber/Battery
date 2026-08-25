@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { Icon, Eyebrow, SectionTitle, Breadcrumb, BatteryVisual, InfoCard, ProductCard } from "@/components/ui";
+import { Icon, Eyebrow, SectionTitle, Breadcrumb } from "@/components/ui";
 import { VehicleFinder } from "@/components/vehicle-finder";
-import { getCatalogProducts, getFeaturedProducts, getFinderData, getCategoryImages } from "@/lib/catalog/queries";
-import { collectionCategories } from "@/data/fitment";
-import { getCompareSlugs } from "@/lib/catalog/compare";
+import { getFinderData, getCategoryImages } from "@/lib/catalog/queries";
 import { getMenuData } from "@/lib/catalog/suggest";
 import { QuickFinder } from "@/components/chrome/quick-finder";
 import { ContactForm } from "@/components/contact-form";
@@ -15,7 +13,7 @@ const CATEGORY_MARKS: Record<string, string> = {
 };
 
 export async function HomePage() {
-  const [products, menu, comparing] = await Promise.all([getFeaturedProducts(4), getMenuData(), getCompareSlugs()]);
+  const [menu] = await Promise.all([getMenuData()]);
   return <main>
     {/* ──── HERO — Urgency-driven, inspired by BatteryWale / ExideCare ──── */}
     <section className="battery-hero"><div className="battery-hero-pattern"/><div className="battery-hero-copy"><Eyebrow>BENGALURU&apos;S #1 BATTERY REPLACEMENT</Eyebrow><h1>Dead battery?<br/><em>We&apos;ll be there<br/>in 2 hours.</em></h1><p>Genuine car, inverter, two-wheeler and solar batteries with doorstep delivery, free installation and old battery exchange — pay only after your vehicle starts.</p><div className="hero-actions"><Link className="button button-lime" href="/battery-finder">Find the right fit <Icon name="arrow"/></Link></div><div className="hero-proof"><div className="avatars"><i>PR</i><i>AK</i><i>SM</i><i>VN</i></div><div><strong>12,500+</strong> batteries installed across Bengaluru<br/>Rated <strong>4.8★</strong> by customers</div></div></div><div className="battery-hero-product"><img className="hero-photo" src="/images/hero-technician.jpg" alt="BatteryBooking technician installing a car battery at customer doorstep in Bengaluru" loading="eager"/><div className="hero-floating battery-float-one"><Icon name="shield" size={18}/><div><b>36M Free + 30M Pro-Rata</b><small>warranty breakdown</small></div></div><div className="hero-floating battery-float-two"><Icon name="check" size={18}/><div><b>Pay after installation</b><small>test it first, then pay</small></div></div><div className="hero-live"><i className="live-dot"/><span>Live technicians in Bengaluru</span></div></div></section>

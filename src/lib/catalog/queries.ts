@@ -121,7 +121,7 @@ export async function getCatalogProducts(filters: CatalogFilters = {}): Promise<
 
   if (minPrice !== undefined) query = query.gte("price", minPrice);
   if (maxPrice !== undefined) query = query.lte("price", maxPrice);
-  if (warrantyMonths !== undefined) query = query.eq("warranty_months", warrantyMonths);
+  if (warrantyMonths !== undefined) query = query.ilike("warranty_months", `${warrantyMonths}%`);
 
   for (const { column, ascending } of SORT_COLUMNS[sort] ?? SORT_COLUMNS.featured) {
     query = query.order(column, { ascending });
