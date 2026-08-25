@@ -248,18 +248,29 @@ export async function saveSpecification(_prev: CatalogState, formData: FormData)
   const who = await actor(CATALOGUE_ROLES);
   if ("error" in who) return who;
 
+  const specId = text(formData, "specId");
   const productId = text(formData, "productId");
   const key = text(formData, "spec_key");
   const value = text(formData, "spec_value");
   if (!productId || !key || !value) return { error: "Enter both a name and a value." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("product_specifications").upsert({
-    product_id: productId, spec_key: key, spec_value: value,
-    spec_unit: text(formData, "spec_unit") || null,
-    display_order: num(formData, "display_order") ?? 0,
-    is_filterable: flag(formData, "is_filterable"),
-  }, { onConflict: "product_id,spec_key" });
+  let error;
+  if (specId) {
+    ({ error } = await supabase.from("product_specifications").update({
+      spec_key: key, spec_value: value,
+      spec_unit: text(formData, "spec_unit") || null,
+      display_order: num(formData, "display_order") ?? 0,
+      is_filterable: flag(formData, "is_filterable"),
+    }).eq("id", specId));
+  } else {
+    ({ error } = await supabase.from("product_specifications").insert({
+      product_id: productId, spec_key: key, spec_value: value,
+      spec_unit: text(formData, "spec_unit") || null,
+      display_order: num(formData, "display_order") ?? 0,
+      is_filterable: flag(formData, "is_filterable"),
+    }));
+  }
 
   if (error) return { error: "Could not save that specification." };
 

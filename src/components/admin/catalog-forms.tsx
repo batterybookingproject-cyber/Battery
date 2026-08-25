@@ -248,6 +248,7 @@ export function SpecForm({ productId, spec, onSuccess }: {
     <form action={action} className="admin-inline-form">
       <Feedback state={state}/>
       <input type="hidden" name="productId" value={productId}/>
+      {spec && <input type="hidden" name="specId" value={spec.id}/>}
       <div className="variant-grid">
         <input name="spec_key" defaultValue={spec?.spec_key ?? ""} placeholder="Name (e.g. Capacity)" required/>
         <input name="spec_value" defaultValue={spec?.spec_value ?? ""} placeholder="Value" required/>

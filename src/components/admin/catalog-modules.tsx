@@ -74,9 +74,11 @@ export async function AdminProductEdit({ id }: { id: string }) {
             : product.product_specifications
                 .slice().sort((a, b) => a.display_order - b.display_order)
                 .map(s => (
-                  <div className="side-row" key={s.id}>
-                    <div><b>{s.spec_key}</b><small>{s.spec_value}{s.spec_unit ? ` ${s.spec_unit}` : ""}{s.is_filterable ? " · filterable" : ""}</small></div>
-                    <DeleteSpec productId={product.id} specId={s.id}/>
+                  <div className="side-row" key={s.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <DeleteSpec productId={product.id} specId={s.id}/>
+                    </div>
+                    <SpecForm productId={product.id} spec={s}/>
                   </div>
                 ))}
           <Expandable label="Add a specification">
