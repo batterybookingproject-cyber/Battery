@@ -31,7 +31,7 @@ export type ProductDetailData = {
   tone: string;
   badge: string | null;
   description: string | null;
-  warrantyMonths: number;
+  warrantyMonths: string;
   isHazmat: boolean;
   coreCharge: number;
   priceLabel: string;

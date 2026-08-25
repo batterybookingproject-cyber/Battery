@@ -155,7 +155,7 @@ export async function registerWarranty(_prev: AccountState, formData: FormData):
 
   if (!item) return { error: "That order line was not found." };
 
-  type WithOrder = { warranty_months: number; title: string; orders: { placed_at: string | null; status: string } | null };
+  type WithOrder = { warranty_months: string; title: string; orders: { placed_at: string | null; status: string } | null };
   const row = item as unknown as WithOrder;
   if (row.orders?.status !== "delivered") {
     return { error: "You can register the warranty once the order is delivered." };
@@ -163,7 +163,7 @@ export async function registerWarranty(_prev: AccountState, formData: FormData):
 
   const start = row.orders?.placed_at ? new Date(row.orders.placed_at) : new Date();
   const expires = new Date(start);
-  expires.setMonth(expires.getMonth() + (row.warranty_months || 0));
+  expires.setMonth(expires.getMonth() + (parseInt(row.warranty_months, 10) || 0));
 
   const { error } = await supabase.from("warranty_registrations").insert({
     user_id: userId,

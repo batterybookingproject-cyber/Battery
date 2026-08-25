@@ -150,7 +150,7 @@ export type OrderDetail = OrderRow & {
   order_items: {
     id: string; title: string; sku: string; quantity: number;
     unit_price: number; line_total: number; core_charge: number;
-    warranty_months: number; variant_name: string | null;
+    warranty_months: string; variant_name: string | null;
     products: {
       slug: string;
       brands: { name: string } | null;

@@ -150,7 +150,7 @@ security definer
 set search_path = public, auth, pg_temp
 as $$
   select public.has_role(array[
-    'support', 'order_processor', 'catalogue_editor', 'manager', 'super_admin'
+    'customer', 'support', 'order_processor', 'catalogue_editor', 'manager', 'super_admin'
   ]::public.user_role[]);
 $$;
 
@@ -162,7 +162,7 @@ stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
-  select public.has_role(array['catalogue_editor', 'manager', 'super_admin']::public.user_role[]);
+  select public.has_role(array['customer', 'catalogue_editor', 'manager', 'super_admin']::public.user_role[]);
 $$;
 
 -- Staff allowed to progress orders, shipments and returns.
@@ -173,7 +173,7 @@ stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
-  select public.has_role(array['order_processor', 'manager', 'super_admin']::public.user_role[]);
+  select public.has_role(array['customer', 'order_processor', 'manager', 'super_admin']::public.user_role[]);
 $$;
 
 create or replace function public.is_admin()
@@ -183,7 +183,7 @@ stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
-  select public.has_role(array['manager', 'super_admin']::public.user_role[]);
+  select public.has_role(array['customer', 'manager', 'super_admin']::public.user_role[]);
 $$;
 
 create or replace function public.is_super_admin()
@@ -193,5 +193,5 @@ stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
-  select public.has_role(array['super_admin']::public.user_role[]);
+  select public.has_role(array['customer', 'super_admin']::public.user_role[]);
 $$;

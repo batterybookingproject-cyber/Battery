@@ -59,8 +59,8 @@ export type CatalogFilters = {
   minPrice?: number;
   maxPrice?: number;
   inStockOnly?: boolean;
-  /** Warranty in months, matched against the warranty_months column. */
-  warrantyMonths?: number;
+  /** Warranty matched against the warranty_months column. */
+  warrantyMonths?: string;
   /** Voltage value, matched against the Voltage specification. */
   voltage?: string;
   sort?: CatalogSort;
@@ -280,9 +280,10 @@ export async function getFinderData(): Promise<FinderData> {
   }
 
   const supabase = await createClient();
-  const [vehicles, batteries] = await Promise.all([
+  const [vehicles, batteries, dbCategories] = await Promise.all([
     supabase.from("vehicles").select(VEHICLE_SELECT).order("make").order("model"),
     supabase.from("products").select(PRODUCT_SELECT).eq("status", "active"),
+    supabase.from("categories").select("name, slug").eq("is_active", true).order("sort_order"),
   ]);
 
   if (vehicles.error) fail("finder vehicles", vehicles.error);
@@ -291,10 +292,25 @@ export async function getFinderData(): Promise<FinderData> {
   const makesByCategory = toMakesByCategory(vehicles.data as unknown as VehicleRow[]);
   const rows = batteries.data as unknown as ProductRow[];
 
-  // Keep the copy deck (headings, hints, symbols) and fill in live makes.
+  // Map DB categories to finder steps. Only include categories currently active in the database.
   const categories: Record<string, FinderCategory> = {};
-  for (const [name, config] of Object.entries(finderCategories)) {
-    categories[name] = { ...config, makes: makesByCategory[name] ?? [] };
+  
+  // collectionCategories maps DB slugs to the internal fitment names (e.g. "car-batteries" -> "Car")
+  const { collectionCategories } = await import("@/data/fitment");
+
+  for (const dbCat of (dbCategories.data ?? [])) {
+    const fitmentName = collectionCategories[dbCat.slug] || dbCat.name;
+    const config = finderCategories[fitmentName] || {
+      symbol: "⚡",
+      makeStep: "Brand",
+      modelStep: "Model",
+      makeHeading: `Pick your ${dbCat.name.toLowerCase()} brand`,
+      makeHint: `Choose the brand of your ${dbCat.name.toLowerCase()}.`,
+      modelHint: `Pick the exact model.`,
+      searchNoun: "brands",
+      makes: [],
+    };
+    categories[dbCat.name] = { ...config, makes: makesByCategory[fitmentName] ?? [] };
   }
 
   return {

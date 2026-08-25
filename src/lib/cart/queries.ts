@@ -15,7 +15,7 @@ export type CartLine = PricedLine & {
   variantName: string | null;
   category: string;
   capacity: string;
-  warrantyMonths: number;
+  warrantyMonths: string;
   tone: string;
   stock: number;
   /** Primary uploaded photo, or null for the illustrated fallback. */
@@ -64,7 +64,7 @@ type CartItemRow = {
     stock_quantity: number;
     products: {
       id: string; slug: string; title: string; tone: string;
-      warranty_months: number; is_hazmat: boolean; core_charge: number;
+      warranty_months: string; is_hazmat: boolean; core_charge: number;
       categories: { name: string } | null;
       tax_classes: { rate_percent: number } | null;
       product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];

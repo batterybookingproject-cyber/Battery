@@ -6,7 +6,7 @@
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body style={{ margin: 0, fontFamily: "Helvetica, Arial, sans-serif", background: "#f7f3ec", color: "#111827" }}>
         <main style={{ maxWidth: 520, margin: "18vh auto", padding: "0 24px" }}>
           <h1 style={{ fontSize: 28, marginBottom: 10 }}>BatteryBooking is temporarily unavailable.</h1>

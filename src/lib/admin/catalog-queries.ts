@@ -16,7 +16,7 @@ export type EditableProduct = {
   description: string | null; short_description: string | null;
   brand_id: string | null; category_id: string | null; tax_class_id: string | null;
   price: number; compare_at_price: number | null; cost: number | null;
-  core_charge: number; warranty_months: number;
+  core_charge: number; warranty_months: string;
   weight_kg: number | null; length_mm: number | null; width_mm: number | null; height_mm: number | null;
   is_hazmat: boolean; is_featured: boolean; tone: Enums<"product_tone">; badge: string | null;
   status: Enums<"product_status">;

@@ -115,7 +115,7 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
 
   type Row = {
     slug: string; title: string; price: number; compare_at_price: number | null;
-    core_charge: number; warranty_months: number; tone: string;
+    core_charge: number; warranty_months: string; tone: string;
     brands: { name: string } | null;
     product_variants: { stock_quantity: number }[];
     product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];

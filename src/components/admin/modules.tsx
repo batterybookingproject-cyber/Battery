@@ -5,6 +5,7 @@ import {
   OrderStatusForm, DispatchForm, ProductStatusToggle, StockAdjustForm,
   ReviewModeration, EnquiryStatusForm, TableFilter,
 } from "./forms";
+import { ArchiveProduct, DeleteProduct } from "./catalog-forms";
 import {
   getOrders, getOrderDetail, getAdminProducts, getCustomers, getInventory,
   getStockMovements, getAuditLog, getCoupons, getReturns, getReviews,
@@ -73,7 +74,7 @@ export async function AdminOrderDetail({ orderNumber }: { orderNumber: string })
               const detail = [
                 item.products?.brands?.name,
                 specValue(specs, "Capacity"),
-                item.warranty_months > 0 ? `${item.warranty_months} month warranty` : null,
+                parseInt(item.warranty_months, 10) > 0 ? `${item.warranty_months} warranty` : null,
                 item.variant_name,
               ].filter(Boolean).join(" · ");
 
@@ -183,14 +184,14 @@ export async function AdminProducts({ query, status }: { query?: string; status?
     {products.length === 0 ? <AdminEmpty title="No products" hint="Run the seed, or add your first product."/> : (
       <div className="admin-panel">
         <div className="data-table full-table product-table">
-          <div className="data-row labels">
-            <span>Image</span><span>Product</span><span>Brand</span><span>Price</span><span>Stock</span><span>Status</span>
+          <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            <span>Image</span><span>Product</span><span>Brand</span><span>Price</span><span>Stock</span><span>Status</span><span>Actions</span>
           </div>
           {products.map(product => {
             const stock = product.product_variants.reduce((n, v) => n + v.stock_quantity, 0);
             const photo = primaryImage(product.product_images);
             return (
-              <div className="data-row" key={product.id}>
+              <div className="data-row" key={product.id} style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
                 <span>
                   {photo
                     ? <img className="image-thumb" src={photo.url} alt="" width={40} height={32}/>
@@ -201,6 +202,7 @@ export async function AdminProducts({ query, status }: { query?: string; status?
                 <span>{money(product.price)}</span>
                 <span>{stock}</span>
                 <span>{product.status} <ProductStatusToggle productId={product.id} status={product.status}/></span>
+                <span className="row-actions"><ArchiveProduct productId={product.id} /> <DeleteProduct productId={product.id} /></span>
               </div>
             );
           })}

@@ -18,7 +18,7 @@ export type ProductRow = {
   title: string;
   price: number;
   compare_at_price: number | null;
-  warranty_months: number;
+  warranty_months: string;
   tone: string;
   badge: string | null;
   short_description: string | null;
@@ -102,7 +102,7 @@ export function stockLabel(stock: number, threshold = 5): string {
 }
 
 export function toProduct(row: ProductRow): Product {
-  const warranty = `${row.warranty_months} months`;
+  const warranty = row.warranty_months ? row.warranty_months : "None";
   const coreCharge = Number(row.core_charge ?? 0);
   const stock = (row.product_variants ?? []).reduce((n, v) => n + v.stock_quantity, 0);
   const threshold = row.product_variants?.[0]?.low_stock_threshold ?? 5;
@@ -121,7 +121,7 @@ export function toProduct(row: ProductRow): Product {
     oldPrice: inr(row.compare_at_price ?? row.price),
     discount: discountLabel(row.price, row.compare_at_price),
     spec: specValue(row.product_specifications, "Capacity") ?? "",
-    feature: `${row.warranty_months} months warranty`,
+    feature: `${row.warranty_months} warranty`,
     warranty,
     tone: row.tone,
     image: photo?.url ?? null,
@@ -177,7 +177,7 @@ export function toFitBattery(row: ProductRow): FitBattery {
     imageAlt: photo?.alt_text || row.title,
     price: row.price,
     mrp: row.compare_at_price ?? row.price,
-    warranty: `${row.warranty_months} months`,
+    warranty: row.warranty_months || "None",
     tone: row.tone,
     ...(row.badge ? { tag: row.badge } : {}),
   };

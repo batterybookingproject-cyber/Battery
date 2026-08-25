@@ -51,7 +51,7 @@ export type MyOrderDetail = Omit<MyOrder, "order_items"> & {
   shipping_address: Record<string, string> | null;
   order_items: {
     id: string; title: string; quantity: number; line_total: number;
-    sku: string; unit_price: number; warranty_months: number;
+    sku: string; unit_price: number; warranty_months: string;
     product_id: string | null; variant_id: string | null;
     products: { product_images: ImageRow[] } | null;
   }[];
@@ -155,7 +155,7 @@ export async function getMyWarranties(): Promise<MyWarranty[]> {
 
 /** Delivered items not yet registered, offered on the warranty page. */
 export type RegisterableItem = {
-  id: string; title: string; sku: string; warranty_months: number;
+  id: string; title: string; sku: string; warranty_months: string;
   orderNumber: string; deliveredAt: string | null;
 };
 
@@ -173,12 +173,12 @@ export async function getRegisterableItems(): Promise<RegisterableItem[]> {
   const taken = new Set((registered ?? []).map(r => r.order_item_id));
   type OrderRow = {
     order_number: string; placed_at: string | null;
-    order_items: { id: string; title: string; sku: string; warranty_months: number }[];
+    order_items: { id: string; title: string; sku: string; warranty_months: string }[];
   };
 
   return ((orders ?? []) as unknown as OrderRow[]).flatMap(order =>
     order.order_items
-      .filter(item => !taken.has(item.id) && item.warranty_months > 0)
+      .filter(item => !taken.has(item.id) && parseInt(item.warranty_months, 10) > 0)
       .map(item => ({ ...item, orderNumber: order.order_number, deliveredAt: order.placed_at })),
   );
 }

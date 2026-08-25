@@ -38,8 +38,6 @@ export async function HomePage() {
 
     <section className="content-section how-it-works-section"><SectionTitle eyebrow="HOW IT WORKS" title="Battery replaced in 3 simple steps"/><div className="how-it-works"><div className="how-step"><img className="step-img" src="/images/step1-find.jpg" alt="Customer finding the right battery on their phone" loading="lazy"/><span>1</span><h3>Tell us your vehicle</h3><p>Use our finder or WhatsApp a photo of your old battery — we&apos;ll match it instantly.</p></div><div className="how-step"><img className="step-img" src="/images/step2-arrives.jpg" alt="Service van arriving at customer doorstep" loading="lazy"/><span>2</span><h3>Technician arrives</h3><p>A trained expert reaches your doorstep in 45 minutes on average across Bengaluru.</p></div><div className="how-step"><img className="step-img" src="/images/step3-pay.jpg" alt="Technician testing battery and customer paying" loading="lazy"/><span>3</span><h3>Pay after testing</h3><p>We install, test your vehicle, and you pay only when you&apos;re satisfied it works.</p></div></div></section>
 
-    {/* ──── FEATURED PRODUCTS ──── */}
-    <section className="content-section product-section"><SectionTitle eyebrow="MOST CHOSEN IN BENGALURU" title="Batteries people rely on" link="/products"/><div className="battery-product-grid">{products.slice(0, 4).map(product => <ProductCard product={product} key={product.slug} comparing={comparing.includes(product.slug)}/>)}</div></section>
 
     {/* ──── BRANDS ──── */}
     {menu.brands.length > 0 && (
@@ -75,12 +73,10 @@ export async function FinderPage() {
     getFinderData(),
     getCategoryImages(),
   ]);
-  // Map DB category slug → finder category name using collectionCategories.
-  // e.g. slug "car-batteries" → collectionCategories value "Car" → image_url
+  // Map DB category name to image URL so VehicleFinder can display it.
   const imageMap: Record<string, string | null> = {};
   for (const cat of categoryImages) {
-    const finderName = collectionCategories[cat.slug];
-    if (finderName && cat.image_url) imageMap[finderName] = cat.image_url;
+    if (cat.image_url) imageMap[cat.name] = cat.image_url;
   }
   return <main className="finder-page">
     <Breadcrumb items={["Battery finder"]}/>

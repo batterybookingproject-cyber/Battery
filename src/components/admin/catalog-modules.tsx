@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminShell, AdminEmpty, money } from "./shell";
 import {
   ProductForm, ArchiveProduct, VariantForm, DeleteVariant, SpecForm, DeleteSpec,
-  CategoryForm, BrandForm, TaxClassForm, ZoneForm, RateForm, SettingsForm,
+  CategoryForm, BrandForm, DeleteBrand, TaxClassForm, DeleteTaxClass, DeleteCategory, ZoneForm, RateForm, SettingsForm,
   CmsPageForm, FaqForm, BannerForm, Expandable,
 } from "./catalog-forms";
 import { ImageUpload, ImageControls } from "./fitment-forms";
@@ -129,9 +129,9 @@ export async function AdminCategories() {
       : (
         <div className="admin-panel">
           <div className="data-table full-table category-table">
-            <div className="data-row labels"><span>Image</span><span>Name</span><span>Slug</span><span>Parent</span><span>Order</span><span>Visible</span></div>
+            <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}><span>Image</span><span>Name</span><span>Slug</span><span>Parent</span><span>Order</span><span>Visible</span><span>Actions</span></div>
             {categories.map(c => (
-              <div className="data-row" key={c.id}>
+              <div className="data-row" key={c.id} style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
                 <span>
                   {c.image_url
                     ? <img className="image-thumb" src={c.image_url} alt="" width={40} height={32}/>
@@ -141,6 +141,7 @@ export async function AdminCategories() {
                 <span>{c.parent_id ? byId.get(c.parent_id) ?? "—" : "Top level"}</span>
                 <span>{c.sort_order}</span>
                 <span>{c.is_active ? "yes" : "no"}</span>
+                <span><DeleteCategory categoryId={c.id} /></span>
               </div>
             ))}
           </div>
@@ -169,9 +170,9 @@ export async function AdminBrands() {
       : (
         <div className="admin-panel">
           <div className="data-table brand-table">
-            <div className="data-row labels"><span>Logo</span><span>Name</span><span>Slug</span><span>Featured</span><span>Order</span></div>
+            <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}><span>Logo</span><span>Name</span><span>Slug</span><span>Featured</span><span>Order</span><span>Actions</span></div>
             {brands.map(b => (
-              <div className="data-row" key={b.id}>
+              <div className="data-row" key={b.id} style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
                 <span>
                   {b.logo_url
                     ? <img className="logo-thumb" src={b.logo_url} alt="" width={40} height={32}/>
@@ -179,6 +180,7 @@ export async function AdminBrands() {
                 </span>
                 <span>{b.name}</span><span>{b.slug}</span>
                 <span>{b.is_featured ? "yes" : "no"}</span><span>{b.sort_order}</span>
+                <span><DeleteBrand brandId={b.id} /></span>
               </div>
             ))}
           </div>
@@ -205,11 +207,12 @@ export async function AdminTax() {
       : (
         <div className="admin-panel">
           <div className="data-table">
-            <div className="data-row labels"><span>Name</span><span>HSN</span><span>Rate</span><span>Pricing</span></div>
+            <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}><span>Name</span><span>HSN</span><span>Rate</span><span>Pricing</span><span>Actions</span></div>
             {classes.map(t => (
-              <div className="data-row" key={t.id}>
+              <div className="data-row" key={t.id} style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
                 <span>{t.name}</span><span>{t.hsn_code ?? "—"}</span>
                 <span>{t.rate_percent}%</span><span>{t.is_inclusive ? "inclusive" : "exclusive"}</span>
+                <span><DeleteTaxClass taxClassId={t.id} /></span>
               </div>
             ))}
           </div>

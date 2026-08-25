@@ -48,9 +48,8 @@ const productSchema = z.object({
   title: z.string().trim().min(2, "Enter a product title.").max(200),
   sku: z.string().trim().min(2, "Enter a SKU.").max(60),
   price: z.number().min(0, "Price cannot be negative."),
-  warranty_months: z.number().int().min(0).max(240),
+  warranty_months: z.string().trim(),
   status: z.enum(["draft", "active", "archived"]),
-  tone: z.enum(["olive", "blue", "orange", "violet", "teal", "yellow"]),
 });
 
 export async function saveProduct(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
@@ -68,9 +67,8 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     title,
     sku: text(formData, "sku"),
     price,
-    warranty_months: num(formData, "warranty_months") ?? 0,
-    status: text(formData, "status") || "draft",
-    tone: text(formData, "tone") || "olive",
+    warranty_months: text(formData, "warranty_months") || "0",
+    status: text(formData, "status") || "active",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the product details." };
 
@@ -99,8 +97,7 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     // return false, so every save would quietly erase whatever was already
     // stored — and is_hazmat still drives the hazmat surcharge in
     // lib/cart/pricing.ts. Omitting the keys leaves existing values untouched.
-    is_featured: flag(formData, "is_featured"),
-    tone: parsed.data.tone,
+    // tone and is_featured are no longer updated via this form.
     badge: text(formData, "badge") || null,
     status: parsed.data.status,
     meta_title: text(formData, "meta_title") || null,
@@ -121,7 +118,7 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     });
     revalidatePath("/admin/products");
     revalidatePath(`/products/${row.slug}`);
-    return { message: `${row.title} saved.` };
+    redirect("/admin/products");
   }
 
   const { data: created, error } = await supabase.from("products").insert(row).select("id").single();
@@ -133,6 +130,13 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     price: row.price, stock_quantity: num(formData, "stock_quantity") ?? 0,
     low_stock_threshold: num(formData, "low_stock_threshold") ?? 5, is_default: true,
   });
+
+  // Add common filterable specifications
+  await supabase.from("product_specifications").insert([
+    { product_id: created.id, spec_key: "Capacity", spec_value: "-", spec_unit: "Ah", display_order: 10, is_filterable: true },
+    { product_id: created.id, spec_key: "Voltage", spec_value: "12", spec_unit: "V", display_order: 20, is_filterable: true },
+    { product_id: created.id, spec_key: "Case", spec_value: "-", display_order: 30, is_filterable: true },
+  ]);
 
   await recordAudit({
     actorId: who.id, action: "product.created", entityType: "product", entityId: created.id,
@@ -167,6 +171,23 @@ export async function archiveProduct(_prev: CatalogState, formData: FormData): P
   await recordAudit({ actorId: who.id, action: "product.archived", entityType: "product", entityId: id });
   revalidatePath("/admin/products");
   return { message: "Product archived." };
+}
+
+export async function deleteProduct(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(CATALOGUE_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "productId");
+  if (!id) return { error: "Unknown product." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) return { error: "Could not delete product. It may be referenced by an order." };
+
+  await recordAudit({ actorId: who.id, action: "product.deleted", entityType: "product", entityId: id });
+  revalidatePath("/admin/products");
+  return { message: "Product deleted." };
 }
 
 // --- variants and specifications -------------------------------------------
@@ -305,6 +326,23 @@ export async function saveCategory(_prev: CatalogState, formData: FormData): Pro
   return { message: `${name} saved.` };
 }
 
+export async function deleteCategory(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(CATALOGUE_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "categoryId");
+  if (!id) return { error: "Unknown category." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("categories").delete().eq("id", id);
+  if (error) return { error: "Could not remove that category. It may contain products or subcategories." };
+
+  await recordAudit({ actorId: who.id, action: "category.deleted", entityType: "category", entityId: id });
+  revalidatePath("/admin/categories");
+  return { message: "Category removed." };
+}
+
 export async function saveBrand(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
   const who = await actor(CATALOGUE_ROLES);
@@ -334,6 +372,23 @@ export async function saveBrand(_prev: CatalogState, formData: FormData): Promis
   });
   revalidatePath("/admin/brands");
   return { message: `${name} saved.` };
+}
+
+export async function deleteBrand(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(CATALOGUE_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "brandId");
+  if (!id) return { error: "Unknown brand." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("brands").delete().eq("id", id);
+  if (error) return { error: "Could not remove that brand. It may contain products." };
+
+  await recordAudit({ actorId: who.id, action: "brand.deleted", entityType: "brand", entityId: id });
+  revalidatePath("/admin/brands");
+  return { message: "Brand removed." };
 }
 
 // ---------------------------------------------------------------------------
@@ -368,6 +423,23 @@ export async function saveTaxClass(_prev: CatalogState, formData: FormData): Pro
   });
   revalidatePath("/admin/tax");
   return { message: `${name} saved.` };
+}
+
+export async function deleteTaxClass(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(ADMIN_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "taxClassId");
+  if (!id) return { error: "Unknown tax class." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("tax_classes").delete().eq("id", id);
+  if (error) return { error: "Could not remove that tax class. It may be referenced by products." };
+
+  await recordAudit({ actorId: who.id, action: "tax_class.deleted", entityType: "tax_class", entityId: id });
+  revalidatePath("/admin/tax");
+  return { message: "Tax class removed." };
 }
 
 export async function saveShippingZone(_prev: CatalogState, formData: FormData): Promise<CatalogState> {

@@ -44,6 +44,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "8mb",
+    },
+  },
+
   // A build writes over whatever a running `next dev` has in .next, which
   // corrupts the dev server mid-session. Setting NEXT_DIST_DIR lets a build run
   // into its own directory so it can be checked without disturbing anyone.

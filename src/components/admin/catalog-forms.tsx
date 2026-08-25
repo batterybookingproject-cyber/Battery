@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import type { ReactNode } from "react";
+import { useActionState, useState, isValidElement, cloneElement, useEffect } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { Icon } from "@/components/ui";
 import {
   saveProduct, archiveProduct, saveVariant, deleteVariant,
-  saveSpecification, deleteSpecification, saveCategory, saveBrand,
-  saveTaxClass, saveShippingZone, saveShippingRate, saveStoreSettings,
-  saveCmsPage, saveFaq, saveBanner, type CatalogState,
+  saveSpecification, deleteSpecification, saveCategory, saveBrand, deleteBrand,
+  saveTaxClass, deleteTaxClass, deleteCategory, saveShippingZone, saveShippingRate, 
+  saveStoreSettings, saveCmsPage, saveFaq, saveBanner, type CatalogState, deleteProduct,
 } from "@/lib/admin/catalog-actions";
 import type { EditableProduct } from "@/lib/admin/catalog-queries";
 import { ImageField, useSavedCount } from "@/components/admin/image-field";
@@ -27,9 +27,26 @@ export function Expandable({ label, children, open: initial = false }: {
   label: string; children: ReactNode; open?: boolean;
 }) {
   const [open, setOpen] = useState(initial);
-  if (!open) return <button className="button button-light" onClick={() => setOpen(true)}>{label}</button>;
+  const [msg, setMsg] = useState("");
+
+  if (!open) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+        <button className="button button-light" onClick={() => { setOpen(true); setMsg(""); }}>{label}</button>
+        {msg && <span className="auth-alert-ok" style={{ margin: 0, padding: '4px 8px', fontSize: '11px', borderRadius: '4px' }}>{msg}</span>}
+      </div>
+    );
+  }
+
+  // Inject onSuccess into the child form if it's a valid React element
+  const child = isValidElement(children)
+    ? cloneElement(children as ReactElement<any>, {
+        onSuccess: (m: string) => { setMsg(m); setOpen(false); }
+      })
+    : children;
+
   return <div className="admin-inline-form">
-    {children}
+    {child}
     <button type="button" className="reset-link" onClick={() => setOpen(false)}>Close</button>
   </div>;
 }
@@ -105,16 +122,11 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
           </label>
         </div>
         <div className="two-inputs">
-          <label>Warranty (months)<input name="warranty_months" type="number" min="0" max="240" defaultValue={product?.warranty_months ?? 0}/></label>
-          <label>Card colour
-            <select name="tone" defaultValue={product?.tone ?? "olive"}>
-              {TONES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+          <label>Warranty<input name="warranty_months" type="text" defaultValue={product?.warranty_months ?? ""}/></label>
+          <label>Badge <small>e.g. Best seller, Top rated</small>
+            <input name="badge" defaultValue={product?.badge ?? ""}/>
           </label>
         </div>
-        <label>Badge <small>e.g. Best seller, Top rated</small>
-          <input name="badge" defaultValue={product?.badge ?? ""}/>
-        </label>
       </fieldset>
 
       {!product && (
@@ -137,13 +149,12 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
       <fieldset>
         <legend>Visibility</legend>
         <label>Status
-          <select name="status" defaultValue={product?.status ?? "draft"}>
+          <select name="status" defaultValue={product?.status ?? "active"}>
             <option value="draft">Draft — hidden from the storefront</option>
             <option value="active">Active — on sale</option>
             <option value="archived">Archived</option>
           </select>
         </label>
-        <label className="check"><input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false}/> Feature on the home page</label>
       </fieldset>
 
       <button className="button button-dark" disabled={pending}>
@@ -156,20 +167,43 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
 export function ArchiveProduct({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(archiveProduct, EMPTY);
   return (
-    <form action={action}>
+    <form action={action} className="admin-inline-form">
       <input type="hidden" name="productId" value={productId}/>
-      <button className="row-action" disabled={pending} title={state.error ?? "Hidden from the storefront; order history is kept"}>
+      <button className="remove-link" disabled={pending} title={state.error ?? "Hidden from the storefront; order history is kept"}>
         {pending ? "…" : "Archive"}
       </button>
     </form>
   );
 }
 
-export function VariantForm({ productId, variant }: {
+export function DeleteProduct({ productId }: { productId: string }) {
+  const [state, action, pending] = useActionState(deleteProduct, EMPTY);
+  return (
+    <form action={action} className="admin-inline-form" onSubmit={(e) => {
+      if (!confirm("Are you sure you want to permanently delete this product?")) {
+        e.preventDefault();
+      }
+    }}>
+      <input type="hidden" name="productId" value={productId}/>
+      <button className="remove-link" style={{ color: 'var(--brand)' }} disabled={pending} title={state.error ?? "Delete permanently"}>
+        {pending ? "…" : "Delete"}
+      </button>
+    </form>
+  );
+}
+
+export function VariantForm({ productId, variant, onSuccess }: {
   productId: string;
   variant?: { id: string; variant_name: string; sku: string; price: number; stock_quantity: number; low_stock_threshold: number };
+  onSuccess?: (msg: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveVariant, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
+
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
+
   return (
     <form action={action} className="admin-inline-form">
       <Feedback state={state}/>
@@ -198,11 +232,18 @@ export function DeleteVariant({ productId, variantId }: { productId: string; var
   );
 }
 
-export function SpecForm({ productId, spec }: {
+export function SpecForm({ productId, spec, onSuccess }: {
   productId: string;
   spec?: { id: string; spec_key: string; spec_value: string; spec_unit: string | null; display_order: number; is_filterable: boolean };
+  onSuccess?: (msg: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveSpecification, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
+
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
+
   return (
     <form action={action} className="admin-inline-form">
       <Feedback state={state}/>
@@ -232,12 +273,18 @@ export function DeleteSpec({ productId, specId }: { productId: string; specId: s
 
 // ---------------------------------------------------------------------------
 
-export function CategoryForm({ category, parents }: {
+export function CategoryForm({ category, parents, onSuccess }: {
   category?: { id: string; name: string; slug: string; parent_id: string | null; description: string | null; sort_order: number; is_active: boolean; image_url: string | null };
   parents: { id: string; name: string }[];
+  onSuccess?: (msg: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveCategory, EMPTY);
   const saves = useSavedCount(pending, !!state.message);
+  
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
+
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
@@ -255,7 +302,7 @@ export function CategoryForm({ category, parents }: {
       <label>Description<textarea name="description" rows={2} defaultValue={category?.description ?? ""}/></label>
       <label>Sort order<input name="sort_order" type="number" defaultValue={category?.sort_order ?? 0}/></label>
       <ImageField
-        key={category?.id ?? `new-${saves}`}
+        key={`${category?.id ?? "new"}-${saves}`}
         name="image_url"
         bucket="banners"
         folder="categories"
@@ -269,11 +316,27 @@ export function CategoryForm({ category, parents }: {
   );
 }
 
-export function BrandForm({ brand }: {
+export function DeleteCategory({ categoryId }: { categoryId: string }) {
+  const [, action, pending] = useActionState(deleteCategory, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="categoryId" value={categoryId}/>
+      <button className="remove-link" disabled={pending}>{pending ? "…" : "Remove"}</button>
+    </form>
+  );
+}
+
+export function BrandForm({ brand, onSuccess }: {
   brand?: { id: string; name: string; slug: string; description: string | null; logo_url: string | null; is_featured: boolean; sort_order: number };
+  onSuccess?: (msg: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveBrand, EMPTY);
   const saves = useSavedCount(pending, !!state.message);
+
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
+
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
@@ -285,7 +348,7 @@ export function BrandForm({ brand }: {
       <label>Description<textarea name="description" rows={2} defaultValue={brand?.description ?? ""}/></label>
       <label>Sort order<input name="sort_order" type="number" defaultValue={brand?.sort_order ?? 0}/></label>
       <ImageField
-        key={brand?.id ?? `new-${saves}`}
+        key={`${brand?.id ?? "new"}-${saves}`}
         name="logo_url"
         bucket="brand-logos"
         folder="brands"
@@ -295,6 +358,16 @@ export function BrandForm({ brand }: {
       />
       <label className="check"><input type="checkbox" name="is_featured" defaultChecked={brand?.is_featured ?? false}/> Featured brand</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save brand"}</button>
+    </form>
+  );
+}
+
+export function DeleteBrand({ brandId }: { brandId: string }) {
+  const [, action, pending] = useActionState(deleteBrand, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="brandId" value={brandId}/>
+      <button className="remove-link" disabled={pending}>{pending ? "…" : "Remove"}</button>
     </form>
   );
 }
@@ -314,6 +387,16 @@ export function TaxClassForm({ taxClass }: {
       <label>Rate (%)<input name="rate_percent" type="number" step="0.01" min="0" max="100" defaultValue={taxClass?.rate_percent ?? ""} required/></label>
       <label className="check"><input type="checkbox" name="is_inclusive" defaultChecked={taxClass?.is_inclusive ?? true}/> Prices include this tax</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save tax class"}</button>
+    </form>
+  );
+}
+
+export function DeleteTaxClass({ taxClassId }: { taxClassId: string }) {
+  const [, action, pending] = useActionState(deleteTaxClass, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="taxClassId" value={taxClassId}/>
+      <button className="remove-link" disabled={pending}>{pending ? "…" : "Remove"}</button>
     </form>
   );
 }
@@ -473,7 +556,7 @@ export function BannerForm({ banner }: {
         <label>Button link<input name="cta_link" defaultValue={banner?.cta_link ?? ""}/></label>
       </div>
       <ImageField
-        key={banner?.id ?? `new-${saves}`}
+        key={`${banner?.id ?? "new"}-${saves}`}
         name="image_url"
         bucket="banners"
         folder="banners"

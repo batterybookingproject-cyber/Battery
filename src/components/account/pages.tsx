@@ -114,7 +114,7 @@ export function OrderDetail({ order }: { order: MyOrderDetail }) {
             <h3>{item.title}</h3>
             <p>
               {item.quantity} × {money(item.unit_price)}
-              {item.warranty_months > 0 && ` · ${item.warranty_months} months warranty`}
+              {item.warranty_months && parseInt(item.warranty_months, 10) > 0 && ` · ${item.warranty_months} warranty`}
               {registered.has(item.id) && " · warranty registered"}
             </p>
           </div>

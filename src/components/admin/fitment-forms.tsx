@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import { Icon } from "@/components/ui";
 import {
   saveVehicle, deleteVehicle, importVehicles, rebuildFitmentLinks, type FitmentState,
@@ -8,6 +8,7 @@ import {
 import {
   uploadProductImage, deleteProductImage, setPrimaryImage, type MediaState,
 } from "@/lib/admin/media-actions";
+import { useSavedCount } from "@/components/admin/image-field";
 
 const EMPTY_FIT: FitmentState = {};
 const EMPTY_MEDIA: MediaState = {};
@@ -130,8 +131,13 @@ export function RebuildLinks() {
 // ---------------------------------------------------------------------------
 
 /** Upload a photo straight into the product-images bucket. */
-export function ImageUpload({ productId }: { productId: string }) {
+export function ImageUpload({ productId, onSuccess }: { productId: string; onSuccess?: (msg: string) => void }) {
   const [state, action, pending] = useActionState(uploadProductImage, EMPTY_MEDIA);
+  const saves = useSavedCount(pending, !!state.message);
+
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
   return (
     <form action={action} className="admin-inline-form">
       <Feedback state={state}/>
@@ -139,9 +145,7 @@ export function ImageUpload({ productId }: { productId: string }) {
       <label>Image file <small>PNG, JPEG, WebP or AVIF, up to 5 MB</small>
         <input name="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" required/>
       </label>
-      <label>Alt text <small>required — describes the image for screen readers</small>
-        <input name="alt_text" placeholder="Amaron Hi Life battery, front view" required/>
-      </label>
+
       <button className="button button-dark" disabled={pending}>
         {pending ? "Uploading…" : "Upload image"} <Icon name="arrow" size={15}/>
       </button>

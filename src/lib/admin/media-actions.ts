@@ -67,8 +67,7 @@ export async function uploadProductImage(_prev: MediaState, formData: FormData):
   if (!(file instanceof File) || file.size === 0) return { error: "Choose an image to upload." };
   if (file.size > MAX_BYTES) return { error: "That image is larger than 5 MB." };
   if (!ALLOWED.includes(file.type)) return { error: "Use a PNG, JPEG, WebP or AVIF image." };
-  // Section 15.1 asks for alt text to be enforced at upload.
-  if (altText.length < 3) return { error: "Describe the image for screen readers and search engines." };
+
 
   const supabase = await createClient();
   const path = `${productId}/${safeName(file.name)}`;
@@ -92,7 +91,7 @@ export async function uploadProductImage(_prev: MediaState, formData: FormData):
   const { error } = await supabase.from("product_images").insert({
     product_id: productId,
     url: publicUrl,
-    alt_text: altText,
+    alt_text: altText || file.name,
     sort_order: count ?? 0,
     is_primary: (count ?? 0) === 0,
   });

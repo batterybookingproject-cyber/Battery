@@ -760,7 +760,7 @@ export type Database = {
           tax_rate: number;
           core_charge: number;
           line_total: number;
-          warranty_months: number;
+          warranty_months: string;
           created_at: string;
         };
         Insert: {
@@ -776,7 +776,7 @@ export type Database = {
           tax_rate?: number;
           core_charge?: number;
           line_total: number;
-          warranty_months?: number;
+          warranty_months?: string;
           created_at?: string;
         };
         Update: {
@@ -792,7 +792,7 @@ export type Database = {
           tax_rate?: number;
           core_charge?: number;
           line_total?: number;
-          warranty_months?: number;
+          warranty_months?: string;
           created_at?: string;
         };
         Relationships: [
@@ -1220,7 +1220,7 @@ export type Database = {
           height_mm: number | null;
           is_hazmat: boolean;
           core_charge: number;
-          warranty_months: number;
+          warranty_months: string;
           status: Database["public"]["Enums"]["product_status"];
           is_featured: boolean;
           meta_title: string | null;
@@ -1251,7 +1251,7 @@ export type Database = {
           height_mm?: number | null;
           is_hazmat?: boolean;
           core_charge?: number;
-          warranty_months?: number;
+          warranty_months?: string;
           status?: Database["public"]["Enums"]["product_status"];
           is_featured?: boolean;
           meta_title?: string | null;
@@ -1281,7 +1281,7 @@ export type Database = {
           height_mm?: number | null;
           is_hazmat?: boolean;
           core_charge?: number;
-          warranty_months?: number;
+          warranty_months?: string;
           status?: Database["public"]["Enums"]["product_status"];
           is_featured?: boolean;
           meta_title?: string | null;
