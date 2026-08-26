@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
+import { logSecurityEvent } from "@/lib/security/log";
 import { isStaff } from "@/lib/auth/roles";
 
 export type AuthState = { error?: string; message?: string };
@@ -81,13 +82,19 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!parsed.success) return { error: firstError(parsed.error) };
 
   // Bucketed per IP + email so one person mistyping cannot lock out an office.
-  if (!await checkRateLimit("login", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
+  if (!await checkRateLimit("login", parsed.data.email)) {
+    await logSecurityEvent("auth.rate_limited", { email: parsed.data.email, flow: "login" });
+    return { error: TOO_MANY_REQUESTS };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Deliberately vague: distinguishing "no such account" from "wrong password"
   // lets an attacker enumerate registered emails.
-  if (error) return { error: "That email and password combination did not work." };
+  if (error) {
+    await logSecurityEvent("auth.login_failed", { email: parsed.data.email });
+    return { error: "That email and password combination did not work." };
+  }
 
   revalidatePath("/", "layout");
   redirect(safeNext(formData.get("next")));
@@ -111,11 +118,15 @@ export async function signInToAdmin(_prev: AuthState, formData: FormData): Promi
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
-  if (!await checkRateLimit("login", parsed.data.email)) return { error: TOO_MANY_REQUESTS };
+  if (!await checkRateLimit("login", parsed.data.email)) {
+    await logSecurityEvent("auth.rate_limited", { email: parsed.data.email, flow: "admin_login" });
+    return { error: TOO_MANY_REQUESTS };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error || !data.user) {
+    await logSecurityEvent("auth.admin_login_failed", { email: parsed.data.email });
     return { error: "That email and password combination did not work." };
   }
 
@@ -126,6 +137,7 @@ export async function signInToAdmin(_prev: AuthState, formData: FormData): Promi
     .maybeSingle();
 
   if (profile?.status !== "active" || !isStaff(profile.role)) {
+    await logSecurityEvent("auth.admin_login_non_staff", { email: parsed.data.email, role: profile?.role });
     await supabase.auth.signOut();
     // Same wording as a bad password: whether an address belongs to a staff
     // member is not something an anonymous visitor should be able to probe.

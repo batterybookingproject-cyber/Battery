@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Json } from "@/types/database";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
+import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
 import { getCart } from "@/lib/cart/queries";
 import { sendOrderConfirmation } from "@/lib/email/send";
 import { toPaise } from "@/lib/cart/pricing";
@@ -54,6 +55,8 @@ function firstError(error: z.ZodError): string {
 export async function startCheckout(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
   if (!isSupabaseConfigured || !hasServiceRole) return { error: NOT_CONFIGURED_MESSAGE };
   if (!isRazorpayConfigured) return { error: PAYMENTS_NOT_CONFIGURED };
+
+  if (!await checkRateLimit("checkout")) return { error: TOO_MANY_REQUESTS };
 
   const parsed = addressSchema.safeParse({
     firstName: formData.get("firstName"),
@@ -275,6 +278,8 @@ async function clearCartFor(orderId: string): Promise<void> {
 /** Cash on delivery: no gateway, order goes straight to confirmed. */
 export async function placeCodOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
   if (!isSupabaseConfigured || !hasServiceRole) return { error: NOT_CONFIGURED_MESSAGE };
+
+  if (!await checkRateLimit("checkout")) return { error: TOO_MANY_REQUESTS };
 
   const parsed = addressSchema.safeParse({
     firstName: formData.get("firstName"),

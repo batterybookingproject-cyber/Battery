@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
+import { siteUrl, siteName, geo, seoBrands } from "@/lib/site";
 import { StoreShell } from "@/components/store-shell";
 import { HomePage } from "@/components/pages";
 
 export const metadata: Metadata = {
-  title: "BatteryBooking | Buy Car & Inverter Batteries Online in Bengaluru",
-  description: "Bengaluru's top rated battery store. Genuine car, inverter, two-wheeler and solar batteries with clear prices, free doorstep delivery in 2 hours, expert installation and old battery exchange.",
+  title: `${siteName} | Buy Car & Inverter Batteries Online in ${geo.city}`,
+  description: `${geo.city}'s #1 battery store. Buy genuine ${seoBrands.slice(0, 3).join(", ")} car, inverter & two-wheeler batteries online. Free 2-hour doorstep delivery, expert installation, old battery exchange & best prices across ${geo.city}. Same-day service in Whitefield, Koramangala, HSR Layout, Electronic City & all areas.`,
   alternates: { canonical: "/" },
+  openGraph: {
+    title: `${siteName} — ${geo.city}'s #1 Doorstep Battery Service`,
+    description: `Buy car & inverter batteries online. Free delivery & installation across ${geo.city}.`,
+    url: siteUrl,
+    type: "website",
+  },
 };
 
 export default function Page() {

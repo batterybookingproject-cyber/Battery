@@ -53,9 +53,7 @@ export function SiteHeader({ menu, cart, compareCount = 0 }: { menu: MenuData; c
       </nav>
 
       <div className="header-actions">
-        <button className="header-icon search-trigger" aria-label="Search" onClick={() => setSearchOpen(true)}>
-          <Icon name="search"/>
-        </button>
+
         <Link className="header-icon desktop-user" href="/account" aria-label="Account"><Icon name="user"/></Link>
         <button className="header-cart" onClick={() => setCartOpen(true)} aria-label={`Cart, ${cart.count} items`}>
           <Icon name="cart"/><b>{cart.count}</b>

@@ -15,7 +15,7 @@ export async function suggest(term: string, limit = 6): Promise<Suggestion[]> {
   if (!isSupabaseConfigured) return [];
 
   // Strip PostgREST filter metacharacters before interpolating into `or`.
-  const safe = query.replace(/[%,()]/g, " ").trim();
+  const safe = query.replace(/[%,().!]/g, " ").trim();
   if (!safe) return [];
 
   const supabase = await createClient();

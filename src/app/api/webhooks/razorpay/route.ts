@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { verifyWebhookSignature, isWebhookConfigured, toPaymentMethod } from "@/lib/payments/razorpay";
 import { sendOrderConfirmation, sendPaymentFailed } from "@/lib/email/send";
+import { logSecurityEvent } from "@/lib/security/log";
 
 /**
  * Razorpay webhook (documentation section 13.1).
@@ -47,6 +48,10 @@ export async function POST(request: NextRequest) {
   const signature = request.headers.get("x-razorpay-signature");
 
   if (!verifyWebhookSignature(rawBody, signature)) {
+    await logSecurityEvent("webhook.invalid_signature", {
+      provider: "razorpay",
+      hasSignature: !!signature,
+    });
     return NextResponse.json({ error: "invalid signature" }, { status: 401 });
   }
 

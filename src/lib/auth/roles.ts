@@ -4,7 +4,6 @@ export type UserRole = Enums<"user_role">;
 
 /** Everyone who is not a plain customer (documentation section 12.2). */
 export const STAFF_ROLES: UserRole[] = [
-  "customer",
   "support",
   "order_processor",
   "catalogue_editor",
@@ -12,9 +11,9 @@ export const STAFF_ROLES: UserRole[] = [
   "super_admin",
 ];
 
-export const CATALOGUE_ROLES: UserRole[] = ["customer", "catalogue_editor", "manager", "super_admin"];
-export const ORDER_ROLES: UserRole[] = ["customer", "order_processor", "manager", "super_admin"];
-export const ADMIN_ROLES: UserRole[] = ["customer", "manager", "super_admin"];
+export const CATALOGUE_ROLES: UserRole[] = ["catalogue_editor", "manager", "super_admin"];
+export const ORDER_ROLES: UserRole[] = ["order_processor", "manager", "super_admin"];
+export const ADMIN_ROLES: UserRole[] = ["manager", "super_admin"];
 
 export const isStaff = (role: UserRole | null | undefined) =>
   !!role && STAFF_ROLES.includes(role);
