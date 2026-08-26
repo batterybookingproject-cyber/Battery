@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteUrl, serviceAreas, seoCategories, seoBrands } from "@/lib/site";
-import { getProductSlugs, getBrandFacets } from "@/lib/catalog/queries";
+import { getProductSlugs, getStaticBrandFacets } from "@/lib/catalog/queries";
 import { collectionCategories } from "@/data/fitment";
 
 /**
@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const [productSlugs, brands] = await Promise.all([
     getProductSlugs(),
-    getBrandFacets(),
+    getStaticBrandFacets(),
   ]);
 
   // High-priority static pages — money pages and key content.

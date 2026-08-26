@@ -160,6 +160,32 @@ export async function getBrandFacets(categorySlug?: string): Promise<{ name: str
   return [...seen.entries()].map(([name, slug]) => ({ name, slug })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Static version of getBrandFacets for sitemap generation */
+export async function getStaticBrandFacets(): Promise<{ name: string; slug: string }[]> {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const supabase = createStaticClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("brands(name)")
+      .eq("status", "active");
+      
+    if (error || !data) return [];
+    
+    const seen = new Map<string, string>();
+    for (const row of data as any[]) {
+      const brandName = row.brands?.name;
+      if (brandName && !seen.has(brandName)) {
+        seen.set(brandName, brandName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+      }
+    }
+    return [...seen.entries()].map(([name, slug]) => ({ name, slug })).sort((a, b) => a.name.localeCompare(b.name));
+  } catch (error) {
+    console.warn(`[catalogue] could not list static brands: ${error instanceof Error ? error.message : error}`);
+    return [];
+  }
+}
+
 /** Distinct warranty durations present in the catalogue, for the filter sidebar. */
 export async function getWarrantyFacets(categorySlug?: string): Promise<number[]> {
   const products = await getCatalogProducts({ categorySlug, limit: 200 });
