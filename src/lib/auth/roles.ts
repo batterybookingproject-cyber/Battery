@@ -36,6 +36,7 @@ export const ADMIN_MODULE_ROLES: Record<string, UserRole[]> = {
   "/admin/categories": CATALOGUE_ROLES,
   "/admin/brands": CATALOGUE_ROLES,
   // Money-shaped configuration is manager and above.
+  "/admin/pincodes": ADMIN_ROLES,
   "/admin/shipping": ADMIN_ROLES,
   "/admin/tax": ADMIN_ROLES,
   // Customer-facing support work.
@@ -60,15 +61,6 @@ export function rolesForAdminPath(pathname: string): UserRole[] {
   return match ? ADMIN_MODULE_ROLES[match] : STAFF_ROLES;
 }
 
-/** Routes that require any signed-in user. */
-export const PROTECTED_PREFIXES = ["/account"];
-
-/** Routes only reachable while signed out. */
-export const GUEST_ONLY_PATHS = ["/login", "/register", "/forgot-password"];
-
-export const requiresAuth = (pathname: string) =>
-  PROTECTED_PREFIXES.some(p => pathname === p || pathname.startsWith(p + "/"));
-
 /**
  * The back-office sign-in screen. It lives under /admin so it inherits the
  * admin chrome, but it must stay reachable while signed out — otherwise the
@@ -79,5 +71,3 @@ export const ADMIN_LOGIN_PATH = "/admin/login";
 export const isAdminPath = (pathname: string) =>
   pathname !== ADMIN_LOGIN_PATH &&
   (pathname === "/admin" || pathname.startsWith("/admin/"));
-
-export const isGuestOnly = (pathname: string) => GUEST_ONLY_PATHS.includes(pathname);

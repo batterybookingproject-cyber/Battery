@@ -56,6 +56,8 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 .product-detail-copy .exchange-prices { margin:12px 0; }
 .notify-form { display:grid;gap:9px;margin-top:14px;padding:15px;border:1px solid #dce2da;border-radius:11px;background:white; }.notify-form label { display:grid;gap:5px;color:#647069;font:9px 'DM Mono',monospace; }.notify-form input { height:38px;padding:0 10px;border:1px solid #d9ded6;border-radius:8px;background:white;color:var(--ink);font:11px Manrope,sans-serif;outline:0; }.notify-form .button { min-height:38px;font-size:9px; }
 .delivery-card input { flex:1;min-width:0;height:32px;margin-top:7px;padding:0 9px;border:1px solid #d9ded6;border-radius:6px;background:white;color:var(--ink);font:10px Manrope,sans-serif;outline:0;width:100%; }
+.pincode-available { color:#2456b8!important;font-weight:700; }
+.pincode-unavailable { color:#b64d2c!important;font-weight:700; }
 .gallery-main { border:0;padding:0;cursor:zoom-in;position:relative; }.gallery-main span { z-index:2; }
 .lightbox { position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:#0d142099;backdrop-filter:blur(12px) saturate(180%);cursor:zoom-out; }.lightbox-close { position:absolute;top:18px;right:18px;width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;background:#ffffffe0;color:#111827;cursor:pointer; }
 .hazmat-note { display:flex;align-items:center;gap:7px;margin-top:12px;padding:9px 11px;border-radius:8px;background:#f7e6da;color:#7a4a22;font-size:10px; }
@@ -336,6 +338,32 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 .post-card > span { margin:14px 20px 0; }
 .post-card > div { padding:0 20px 20px; }
 
+/* ── WhatsApp OTP Phone Verification ── */
+.otp-section { padding:20px 23px 24px; }
+.otp-header { display:flex;align-items:center;gap:14px;margin-bottom:20px; }
+.otp-icon { width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:#25d366;color:white;flex:none; }
+.otp-header h2 { font-size:17px;margin:0;letter-spacing:-.5px; }
+.otp-header p { margin:4px 0 0;color:#697080;font-size:10px; }
+.otp-form { display:grid;gap:13px; }
+.otp-form label { display:grid;gap:6px;color:#647069;font:10px 'DM Mono',monospace;letter-spacing:.03em; }
+.otp-phone-input { display:flex;align-items:center;height:44px;border:1px solid #ded4c9;border-radius:8px;background:white;overflow:hidden;transition:border-color .15s ease,box-shadow .15s ease; }
+.otp-phone-input:focus-within { border-color:#2456b8;box-shadow:0 0 0 3px #2456b81a; }
+.otp-country { flex:none;padding:0 11px;height:100%;display:grid;place-items:center;background:#f5f1eb;color:#2456b8;font:12px/1 'DM Mono',monospace;font-weight:700;border-right:1px solid #e5ded4; }
+.otp-phone-input input { flex:1;min-width:0;height:100%;padding:0 11px;border:0;outline:0;background:transparent;color:var(--ink);font:13px Manrope,sans-serif;letter-spacing:.5px; }
+.otp-input { height:48px!important;text-align:center;font-size:22px!important;letter-spacing:8px!important;font-weight:700!important;font-family:'DM Mono',monospace!important; }
+.otp-actions { display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px; }
+.otp-resend,.otp-change { border:0;background:none;color:#2456b8;font-size:10px;font-weight:800;cursor:pointer;text-decoration:underline;padding:4px 0; }
+.otp-resend:disabled { color:#b0b4ba;text-decoration:none;cursor:default; }
+.otp-change { color:#697080; }
+.otp-verified-badge { display:flex;align-items:center;gap:7px;padding:10px 13px;margin-bottom:16px;border-radius:8px;background:#e4ecff;color:#2456b8;font:11px/1.2 Manrope,sans-serif;font-weight:800; }
+.otp-verified-badge svg { color:#2456b8; }
+.otp-change-inline { margin-left:auto;border:0;background:none;color:#697080;font-size:9px;font-weight:700;text-decoration:underline;cursor:pointer; }
+.verified-field { background:#f5f1eb!important;color:#697080!important;cursor:default; }
+.account-login-gate { max-width:440px;margin:48px auto;padding:0;border:1px solid #e3dcd3;border-radius:16px;background:#fffdf9;box-shadow:0 18px 44px #14251a0c;overflow:hidden; }
+.account-login-gate .otp-section { padding:28px 28px 32px; }
+.account-login-gate .otp-header { margin-bottom:24px; }
+.account-login-gate .otp-header h2 { font-size:20px; }
+
 /* ── Blog Article Page ── */
 .blog-article { max-width:780px;margin:0 auto; }
 .blog-article-header { margin-bottom:28px; }
@@ -362,4 +390,64 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
   .blog-cta { padding:24px 18px; }
   .blog-cta > div { flex-direction:column; }
   .post-card-img { height:140px; }
+}
+
+/* ── Installation Slot Picker ── */
+.slot-picker { margin:4px 0 18px;padding:18px;border:1px solid #e3dcd3;border-radius:12px;background:#fffdf9; }
+.slot-picker-header { display:flex;align-items:center;gap:12px;margin-bottom:16px; }
+.slot-picker-icon { width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#2456b8,#3b6fd9);color:white;flex:none;box-shadow:0 4px 12px #2456b833; }
+.slot-picker-header b { display:block;font-size:13px;color:var(--ink);letter-spacing:-.3px; }
+.slot-picker-header p { margin:3px 0 0;color:#697080;font-size:10px;font-family:'DM Mono',monospace; }
+
+.slot-legend { display:flex;align-items:center;gap:16px;margin-bottom:12px;padding:8px 11px;border-radius:7px;background:#f5f1eb; }
+.slot-legend-item { display:flex;align-items:center;gap:5px;color:#697080;font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.02em; }
+.slot-dot { display:inline-block;width:8px;height:8px;border-radius:50%;flex:none; }
+.slot-dot-available { background:#34d399;box-shadow:0 0 0 2px #34d39933; }
+.slot-dot-booked { background:#ef4444;box-shadow:0 0 0 2px #ef444433; }
+.slot-dot-selected { background:#2456b8;box-shadow:0 0 0 2px #2456b833; }
+
+.slot-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:8px; }
+
+.slot-btn { position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1.5px solid #e3dcd3;border-radius:10px;background:white;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer;transition:all .2s cubic-bezier(.2,.9,.3,1.1);overflow:hidden; }
+.slot-btn:before { content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,#34d39908);border-radius:inherit;transition:opacity .2s ease; }
+.slot-btn:not(:disabled):hover { transform:translateY(-2px);border-color:#2456b8;box-shadow:0 8px 20px #2456b81a; }
+.slot-btn:not(:disabled):active { transform:scale(.97) translateY(0); }
+
+.slot-time { position:relative;z-index:1;font-family:'DM Mono',monospace;letter-spacing:.01em; }
+
+.slot-badge { position:relative;z-index:1;padding:3px 8px;border-radius:20px;font-size:8px;font-weight:800;font-family:'DM Mono',monospace;letter-spacing:.04em;text-transform:uppercase; }
+.slot-badge-booked { background:#fef2f2;color:#dc2626;border:1px solid #fecaca; }
+.slot-badge-past { background:#f5f1eb;color:#9ca3af;border:1px solid #e5e7eb; }
+.slot-badge-selected { display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border-radius:50%;background:#2456b8;color:white;border:0;box-shadow:0 2px 8px #2456b844; }
+
+.slot-selected { border-color:#2456b8!important;background:#eef3ff;box-shadow:0 0 0 3px #2456b81a,0 6px 18px #2456b81a; }
+.slot-selected:before { background:linear-gradient(135deg,#2456b808,#2456b812); }
+.slot-selected .slot-time { color:#1e3a8a; }
+
+.slot-booked { border-color:#fecaca;background:#fef8f8;color:#9ca3af;cursor:not-allowed;opacity:.7; }
+.slot-booked .slot-time { text-decoration:line-through;color:#d1d5db; }
+
+.slot-past { border-color:#e5e7eb;background:#f9fafb;color:#9ca3af;cursor:not-allowed;opacity:.55; }
+.slot-past .slot-time { color:#d1d5db; }
+
+.slot-loading { display:flex;align-items:center;gap:10px;padding:28px;justify-content:center;color:#697080;font-size:11px; }
+
+.slot-none { margin:12px 0 0;padding:12px;border-radius:8px;background:#fef2f2;color:#dc2626;font-size:10px;text-align:center;border:1px solid #fecaca; }
+
+.slot-confirmation { display:flex;align-items:center;gap:7px;margin-top:12px;padding:10px 13px;border-radius:8px;background:#e4ecff;color:#2456b8;font:11px/1.2 Manrope,sans-serif;font-weight:700;animation:slot-confirm-in .3s ease-out; }
+.slot-confirmation b { color:#1e3a8a; }
+
+@keyframes slot-confirm-in {
+  from { opacity:0;transform:translateY(6px); }
+  to { opacity:1;transform:none; }
+}
+
+@media (max-width:700px) {
+  .slot-picker { margin:4px -10px 14px;padding:14px;border-radius:10px; }
+  .slot-grid { grid-template-columns:1fr;gap:6px; }
+  .slot-btn { padding:11px 12px; }
+  .slot-legend { gap:10px;padding:6px 9px; }
+  .slot-picker-icon { width:36px;height:36px;border-radius:8px; }
+  .slot-picker-icon svg { width:18px;height:18px; }
+  .slot-picker-header b { font-size:12px; }
 }

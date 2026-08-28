@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { findVehicles, findBatteriesForGroup } from "@/lib/catalog/quick-finder";
+import { findVehicles, findBatteriesForGroup, getFinderCategories } from "@/lib/catalog/quick-finder";
 
 /**
  * Home page quick finder.
  *
+ *   ?categories              -> active finder category tabs
  *   ?category=Car&q=creta   -> matching vehicles
  *   ?group=DIN50            -> batteries that fit that group
  */
@@ -12,6 +13,15 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const params = new URL(request.url).searchParams;
+
+    // Return dynamic category tabs for the QuickFinder UI.
+    if (params.has("categories")) {
+      return NextResponse.json(
+        { categories: await getFinderCategories() },
+        { headers: { "Cache-Control": "public, max-age=0, s-maxage=120" } },
+      );
+    }
+
     const group = params.get("group");
 
     if (group) {
@@ -36,3 +46,4 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+

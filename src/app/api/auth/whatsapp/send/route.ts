@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import { otpStore } from "@/lib/whatsapp/store";
+
+export async function POST(request: Request) {
+  try {
+    const { phone } = await request.json();
+    
+    if (!phone) {
+      return NextResponse.json({ error: "Phone number is required" }, { status: 400 });
+    }
+
+    // Generate 6-digit OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Store with 5-minute expiration
+    otpStore.set(phone, {
+      code,
+      expiresAt: Date.now() + 5 * 60 * 1000
+    });
+
+    const token = process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+    if (!token || !phoneId) {
+      // DEVELOPMENT MODE: Simulated WhatsApp Delivery
+      console.log(`\n=========================================`);
+      console.log(`📲 SIMULATED WHATSAPP MESSAGE TO ${phone}`);
+      console.log(`Your BatteryBooking OTP is: ${code}`);
+      console.log(`=========================================\n`);
+      return NextResponse.json({ success: true, simulated: true });
+    }
+
+    // PRODUCTION MODE: Send real WhatsApp message via Meta Cloud API
+    const response = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: phone.replace("+", ""), // Meta expects phone without the plus sign
+        type: "template",
+        template: {
+          name: "authentication", // Default Meta OTP template name
+          language: { code: "en_US" },
+          components: [
+            {
+              type: "body",
+              parameters: [{ type: "text", text: code }]
+            },
+            {
+              type: "button",
+              sub_type: "url",
+              index: "0",
+              parameters: [{ type: "text", text: code }]
+            }
+          ]
+        }
+      })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      console.error("WhatsApp API Error:", result);
+      return NextResponse.json({ error: "Failed to send WhatsApp message" }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error in WhatsApp send:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

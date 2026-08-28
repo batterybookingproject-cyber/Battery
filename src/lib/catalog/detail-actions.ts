@@ -100,7 +100,14 @@ export async function notifyWhenBackInStock(_prev: DetailState, formData: FormDa
 
 export type PincodeState = {
   error?: string;
-  result?: { serviceable: boolean; estimate: string; charge: string; zone: string };
+  result?: {
+    serviceable: boolean;
+    estimate: string;
+    charge: string;
+    zone: string;
+    area?: string;
+    city?: string;
+  };
 };
 
 const pincodeSchema = z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit pincode.");
@@ -108,8 +115,10 @@ const pincodeSchema = z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit 
 /**
  * Pincode serviceability (section 13.2).
  *
- * Matches the pincode against a zone's explicit list first, then falls back to
- * whichever active zone has no restrictions — the catch-all "rest of India".
+ * Checks the dedicated `serviceable_pincodes` table first. If the pincode is
+ * found and active there, delivery is confirmed with the area name and
+ * estimate. Falls back to the shipping_zones pincodes array for backward
+ * compatibility when the new table has no match.
  */
 export async function checkPincode(_prev: PincodeState, formData: FormData): Promise<PincodeState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
@@ -119,27 +128,88 @@ export async function checkPincode(_prev: PincodeState, formData: FormData): Pro
   const pincode = parsed.data;
 
   const supabase = await createClient();
+
+  type PinRow = {
+    pincode: string;
+    area_name: string | null;
+    city: string | null;
+    state: string | null;
+    is_active: boolean;
+    delivery_estimate: string | null;
+  };
+
+  // 1. Check the dedicated serviceable_pincodes table.
+  const { data: pin } = await supabase
+    .from("serviceable_pincodes")
+    .select("pincode, area_name, city, state, is_active, delivery_estimate")
+    .eq("pincode", pincode)
+    .maybeSingle() as unknown as { data: PinRow | null };
+
+  if (pin) {
+    if (!pin.is_active) {
+      return {
+        result: {
+          serviceable: false, estimate: "", charge: "",
+          zone: "", area: pin.area_name ?? undefined, city: pin.city ?? undefined,
+        },
+      };
+    }
+
+    // Resolve shipping zone for charge info.
+    const zoneInfo = await resolveZone(supabase, pincode);
+
+    return {
+      result: {
+        serviceable: true,
+        zone: zoneInfo.zone,
+        area: pin.area_name ?? undefined,
+        city: pin.city ?? undefined,
+        estimate: pin.delivery_estimate ?? zoneInfo.estimate,
+        charge: zoneInfo.charge,
+      },
+    };
+  }
+
+  // 2. Fallback: check shipping_zones pincodes array.
+  const zoneInfo = await resolveZone(supabase, pincode);
+  if (zoneInfo.found) {
+    return {
+      result: {
+        serviceable: true,
+        zone: zoneInfo.zone,
+        estimate: zoneInfo.estimate,
+        charge: zoneInfo.charge,
+      },
+    };
+  }
+
+  // 3. Not deliverable.
+  return { result: { serviceable: false, estimate: "", charge: "", zone: "" } };
+}
+
+/** Resolve a shipping zone and its active rate for a pincode. */
+async function resolveZone(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  pincode: string,
+) {
   const { data: zones } = await supabase
     .from("shipping_zones")
-    .select("id, name, pincodes, states, sort_order, shipping_rates ( name, amount, free_above_value, delivery_estimate, is_active )")
+    .select("name, pincodes, shipping_rates ( name, amount, free_above_value, delivery_estimate, is_active )")
     .eq("is_active", true)
     .order("sort_order");
 
   type Zone = {
-    id: string; name: string; pincodes: string[]; states: string[]; sort_order: number;
+    name: string; pincodes: string[];
     shipping_rates: { name: string; amount: number; free_above_value: number | null; delivery_estimate: string | null; is_active: boolean }[];
   };
   const list = (zones ?? []) as unknown as Zone[];
-  if (list.length === 0) {
-    return { error: "Delivery zones are not configured yet." };
-  }
 
   const explicit = list.find(z => z.pincodes.includes(pincode));
   const fallback = list.find(z => z.pincodes.length === 0);
   const zone = explicit ?? fallback;
 
   if (!zone) {
-    return { result: { serviceable: false, estimate: "", charge: "", zone: "" } };
+    return { found: false, zone: "", estimate: "", charge: "Calculated at checkout" };
   }
 
   const rate = zone.shipping_rates.find(r => r.is_active) ?? zone.shipping_rates[0];
@@ -148,13 +218,12 @@ export async function checkPincode(_prev: PincodeState, formData: FormData): Pro
     : "Free delivery";
 
   return {
-    result: {
-      serviceable: true,
-      zone: zone.name,
-      estimate: rate?.delivery_estimate ?? "Delivery estimate confirmed at checkout",
-      charge: rate?.free_above_value
-        ? `${charge}, free above ₹${rate.free_above_value}`
-        : charge,
-    },
+    found: !!explicit || !!fallback,
+    zone: zone.name,
+    estimate: rate?.delivery_estimate ?? "Delivery estimate confirmed at checkout",
+    charge: rate?.free_above_value
+      ? `${charge}, free above ₹${rate.free_above_value}`
+      : charge,
   };
 }
+

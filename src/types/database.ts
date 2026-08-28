@@ -889,6 +889,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           exchange_old_battery: boolean;
+          installation_slot: Json | null;
         };
         Insert: {
           id?: string;
@@ -914,6 +915,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           exchange_old_battery?: boolean;
+          installation_slot?: Json | null;
         };
         Update: {
           id?: string;
@@ -939,6 +941,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           exchange_old_battery?: boolean;
+          installation_slot?: Json | null;
         };
         Relationships: [
           {

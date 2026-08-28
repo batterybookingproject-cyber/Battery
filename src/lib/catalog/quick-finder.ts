@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
 import { FITMENT_SPEC_KEYS } from "@/lib/catalog/mappers";
+import { collectionCategories } from "@/data/fitment";
 import type { Enums } from "@/types/database";
 
 /**
@@ -44,6 +45,74 @@ const CATEGORY_TO_TYPE: Record<string, VehicleType> = {
   Inverter: "inverter",
   Solar: "solar",
 };
+
+/**
+ * Slug → vehicle_type enum. Used to resolve DB category slugs to the vehicle
+ * type needed for the vehicles table query, even for categories not in the
+ * hardcoded CATEGORY_TO_TYPE map.
+ */
+const SLUG_TO_VEHICLE_TYPE: Record<string, VehicleType> = {
+  "car-batteries": "car",
+  "two-wheeler-batteries": "two_wheeler",
+  "inverter-batteries": "inverter",
+  "solar-batteries": "solar",
+};
+
+/** Shape returned by the categories endpoint for the QuickFinder UI. */
+export type FinderCategoryTab = {
+  /** Finder-friendly name, e.g. "Car", "Two-wheeler". */
+  name: string;
+  /** DB slug, e.g. "car-batteries". */
+  slug: string;
+  /** Search placeholder, e.g. "Search your car — Creta, Swift, Nexon…" */
+  placeholder: string;
+};
+
+/** Placeholder text per finder-friendly category name. */
+const PLACEHOLDER_MAP: Record<string, string> = {
+  Car: "Search your car — Creta, Swift, Nexon…",
+  Inverter: "Search your inverter — Luminous, 900 VA…",
+  "Two-wheeler": "Search your bike — Activa, Splendor…",
+  Solar: "Search your solar system — 2 kW…",
+};
+
+function buildPlaceholder(name: string): string {
+  return PLACEHOLDER_MAP[name] ?? `Search your ${name.toLowerCase()}…`;
+}
+
+/**
+ * Fetch active category tabs from the database, mapped to finder-friendly
+ * names. Falls back to a hardcoded set when Supabase is not configured.
+ */
+export async function getFinderCategories(): Promise<FinderCategoryTab[]> {
+  const fallback: FinderCategoryTab[] = [
+    { name: "Car", slug: "car-batteries", placeholder: PLACEHOLDER_MAP.Car },
+    { name: "Inverter", slug: "inverter-batteries", placeholder: PLACEHOLDER_MAP.Inverter },
+    { name: "Two-wheeler", slug: "two-wheeler-batteries", placeholder: PLACEHOLDER_MAP["Two-wheeler"] },
+    { name: "Solar", slug: "solar-batteries", placeholder: PLACEHOLDER_MAP.Solar },
+  ];
+
+  if (!isSupabaseConfigured) return fallback;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug, name")
+    .eq("is_active", true)
+    .order("sort_order");
+
+  if (error || !data || data.length === 0) return fallback;
+
+  return data.map(cat => {
+    // Map "car-batteries" → "Car" using the existing collectionCategories lookup
+    const finderName = collectionCategories[cat.slug] || cat.name.replace(/ Batteries?$/i, "");
+    return {
+      name: finderName,
+      slug: cat.slug,
+      placeholder: buildPlaceholder(finderName),
+    };
+  });
+}
 
 /** Vehicles matching a partial make or model within one category. */
 export async function findVehicles(category: string, term: string, limit = 8): Promise<VehicleMatch[]> {

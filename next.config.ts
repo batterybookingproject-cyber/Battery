@@ -21,12 +21,12 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://www.googletagmanager.com",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://apis.google.com https://www.google.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.google-analytics.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io ${supabaseHost} ${supabaseWs}`.trim(),
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.google-analytics.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.google.com ${supabaseHost} ${supabaseWs}`.trim(),
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://batterybooking.firebaseapp.com https://apis.google.com https://www.google.com",
   "upgrade-insecure-requests",
 ].join("; ");
 

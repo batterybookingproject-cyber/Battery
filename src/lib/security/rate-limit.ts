@@ -21,6 +21,7 @@ export const LIMITS = {
   passwordReset: { max: 5, windowSeconds: 3600 },
   checkout: { max: 20, windowSeconds: 600 },
   contact: { max: 5, windowSeconds: 3600 },
+  otp: { max: 3, windowSeconds: 600 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

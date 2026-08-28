@@ -3,13 +3,15 @@ import { AdminShell, AdminEmpty, money } from "./shell";
 import {
   ProductForm, ArchiveProduct, VariantForm, DeleteVariant, SpecForm, DeleteSpec,
   CategoryForm, BrandForm, DeleteBrand, TaxClassForm, DeleteTaxClass, DeleteCategory, ZoneForm, RateForm, SettingsForm,
-  CmsPageForm, FaqForm, BannerForm, Expandable,
+  CmsPageForm, FaqForm, BannerForm, Expandable, PincodeForm, DeletePincode, PincodeToggle,
 } from "./catalog-forms";
 import { ImageUpload, ImageControls } from "./fitment-forms";
 import {
   getProductForEdit, getProductFormOptions, getAdminCategories, getAdminBrands,
   getTaxClasses, getShippingZones, getStoreSettings, getCmsPages, getFaqs, getBanners,
+  getServiceablePincodes,
 } from "@/lib/admin/catalog-queries";
+import { TableFilter } from "./forms";
 
 // ---------------------------------------------------------------------------
 // Product editor
@@ -333,5 +335,73 @@ export async function AdminContent() {
           ))}
       <Expandable label="Add an FAQ"><FaqForm/></Expandable>
     </div>
+  </AdminShell>;
+}
+
+// ---------------------------------------------------------------------------
+// Serviceable pincodes
+// ---------------------------------------------------------------------------
+
+export async function AdminPincodes({ query }: { query?: string }) {
+  const pincodes = await getServiceablePincodes({ query });
+  const active = pincodes.filter(p => p.is_active).length;
+
+  return <AdminShell title="Pincodes">
+    <div className="inventory-banner">
+      <span>📍</span>
+      <div>
+        <b>{pincodes.length} {pincodes.length === 1 ? "pincode" : "pincodes"} configured, {active} active.</b>
+        <p>Only active pincodes will show as deliverable on the product page. Customers entering an unlisted pincode see &ldquo;Not deliverable to this pincode.&rdquo;</p>
+      </div>
+    </div>
+
+    <TableFilter action="/admin/pincodes" placeholder="Search by pincode, area or city" currentQuery={query}/>
+
+    {pincodes.length === 0 && !query
+      ? <AdminEmpty title="No pincodes yet" hint="Add your first serviceable pincode below."/>
+      : pincodes.length === 0
+        ? <AdminEmpty title="No matches" hint={`Nothing found for "${query}". Try a different search.`}/>
+        : (
+      <div className="admin-panel">
+        <div className="data-table full-table">
+          <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+            <span>Pincode</span><span>Area</span><span>City</span><span>State</span>
+            <span>Delivery</span><span>Status</span><span>Actions</span>
+          </div>
+          {pincodes.map(pin => (
+            <div className="data-row" key={pin.id} style={{ gridTemplateColumns: 'repeat(7, 1fr)' }}>
+              <span><b>{pin.pincode}</b></span>
+              <span>{pin.area_name ?? "—"}</span>
+              <span>{pin.city}</span>
+              <span>{pin.state}</span>
+              <span>{pin.delivery_estimate ?? "—"}</span>
+              <span>{pin.is_active ? "✅ Active" : "⛔ Inactive"}</span>
+              <span className="row-actions">
+                <PincodeToggle pincodeId={pin.id} isActive={pin.is_active}/>
+                <DeletePincode pincodeId={pin.id}/>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <div className="admin-panel">
+      <h2>Add a pincode</h2>
+      <PincodeForm/>
+    </div>
+
+    {pincodes.length > 0 && (
+      <div className="admin-panel">
+        <h2>Edit pincodes</h2>
+        {pincodes.map(pin => (
+          <div className="edit-block" key={pin.id}>
+            <Expandable label={`Edit ${pin.pincode}${pin.area_name ? ` — ${pin.area_name}` : ""}`}>
+              <PincodeForm pincode={pin}/>
+            </Expandable>
+          </div>
+        ))}
+      </div>
+    )}
   </AdminShell>;
 }

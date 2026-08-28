@@ -2,17 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
-  requiresAuth, isAdminPath, isGuestOnly, rolesForAdminPath,
+  isAdminPath, rolesForAdminPath,
   isStaff, ADMIN_LOGIN_PATH,
 } from "@/lib/auth/roles";
 
 /**
  * Refreshes the auth session on every matched request, then applies route
- * guards (documentation section 12).
+ * guards for admin pages only.
  *
- * The database is the real authorisation boundary — RLS blocks the data even
- * if someone reaches a page. This layer exists so people are redirected
- * somewhere sensible instead of landing on an empty screen.
+ * Customer storefront (including checkout) is fully open — no sign-in
+ * required. Phone + WhatsApp OTP verification is handled inline at checkout.
+ * Admin routes still require email/password authentication.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -33,23 +33,21 @@ export async function middleware(request: NextRequest) {
 
   const { response, user, supabase } = await updateSession(request);
 
-  const needsAuth = requiresAuth(pathname);
   const adminPath = isAdminPath(pathname);
 
+  // Non-admin routes: no auth required. Just refresh the session if present.
+  if (!adminPath) return response;
+
+  // ── Admin routes below ──────────────────────────────────────────────
+
   if (!user) {
-    if (needsAuth || adminPath) {
-      const url = request.nextUrl.clone();
-      // Staff get the back-office screen, customers the storefront one.
-      url.pathname = adminPath ? ADMIN_LOGIN_PATH : "/login";
-      url.search = `?next=${encodeURIComponent(pathname)}`;
-      return NextResponse.redirect(url);
-    }
-    return response;
+    const url = request.nextUrl.clone();
+    url.pathname = ADMIN_LOGIN_PATH;
+    url.search = `?next=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(url);
   }
 
-  // Already signed in as staff: skip the back-office sign-in screen. A signed-in
-  // customer is left on it so they can switch to a staff account, rather than
-  // being bounced somewhere that does not explain the problem.
+  // Already signed in as staff: skip the back-office sign-in screen.
   if (pathname === ADMIN_LOGIN_PATH) {
     const { data: profile } = await supabase
       .from("profiles")
@@ -66,31 +64,22 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Signed in: keep them out of the sign-in screens.
-  if (isGuestOnly(pathname)) {
+  // Check admin role permissions
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const allowed = rolesForAdminPath(pathname);
+  const permitted =
+    profile?.status === "active" && !!profile.role && allowed.includes(profile.role);
+
+  if (!permitted) {
     const url = request.nextUrl.clone();
-    url.pathname = "/account";
-    url.search = "";
+    url.pathname = "/";
+    url.search = "?error=forbidden";
     return NextResponse.redirect(url);
-  }
-
-  if (adminPath) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, status")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const allowed = rolesForAdminPath(pathname);
-    const permitted =
-      profile?.status === "active" && !!profile.role && allowed.includes(profile.role);
-
-    if (!permitted) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/account";
-      url.search = "?error=forbidden";
-      return NextResponse.redirect(url);
-    }
   }
 
   return response;

@@ -3,17 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Icon } from "@/components/ui";
-import type { VehicleMatch, FittingBattery } from "@/lib/catalog/quick-finder";
+import type { VehicleMatch, FittingBattery, FinderCategoryTab } from "@/lib/catalog/quick-finder";
 
-const CATEGORIES = ["Car", "Inverter", "Two-wheeler", "Solar"] as const;
-type Category = (typeof CATEGORIES)[number];
-
-const PLACEHOLDERS: Record<Category, string> = {
-  Car: "Search your car — Creta, Swift, Nexon…",
-  Inverter: "Search your inverter — Luminous, 900 VA…",
-  "Two-wheeler": "Search your bike — Activa, Splendor…",
-  Solar: "Search your solar system — 2 kW…",
-};
+/** Hardcoded fallback shown on first render before the DB responds. */
+const FALLBACK_CATEGORIES: FinderCategoryTab[] = [
+  { name: "Car", slug: "car-batteries", placeholder: "Search your car — Creta, Swift, Nexon…" },
+  { name: "Inverter", slug: "inverter-batteries", placeholder: "Search your inverter — Luminous, 900 VA…" },
+  { name: "Two-wheeler", slug: "two-wheeler-batteries", placeholder: "Search your bike — Activa, Splendor…" },
+  { name: "Solar", slug: "solar-batteries", placeholder: "Search your solar system — 2 kW…" },
+];
 
 /**
  * Home page quick finder (documentation section 10).
@@ -21,9 +19,14 @@ const PLACEHOLDERS: Record<Category, string> = {
  * Pick a category, type a vehicle name, choose the model, and the batteries
  * that fit appear inline — without leaving the home page. The full step-by-step
  * finder is still there for anyone who prefers browsing.
+ *
+ * Category tabs are fetched from the database on mount so they reflect whatever
+ * is active in the admin panel. A hardcoded fallback renders instantly to avoid
+ * layout shift.
  */
 export function QuickFinder() {
-  const [category, setCategory] = useState<Category>("Car");
+  const [categories, setCategories] = useState<FinderCategoryTab[]>(FALLBACK_CATEGORIES);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [term, setTerm] = useState("");
   const [vehicles, setVehicles] = useState<VehicleMatch[]>([]);
   const [selected, setSelected] = useState<VehicleMatch | null>(null);
@@ -34,10 +37,29 @@ export function QuickFinder() {
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const category = categories[activeIndex]?.name ?? "Car";
+  const placeholder = categories[activeIndex]?.placeholder ?? "Search…";
+
+  // Fetch dynamic category tabs from the database on mount.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/fitment?categories")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!cancelled && data?.categories?.length) {
+          setCategories(data.categories);
+          // Keep activeIndex within bounds after the dynamic list loads.
+          setActiveIndex(prev => Math.min(prev, data.categories.length - 1));
+        }
+      })
+      .catch(() => { /* keep fallback */ });
+    return () => { cancelled = true; };
+  }, []);
+
   // Changing category invalidates whatever was found for the previous one.
   useEffect(() => {
     setTerm(""); setVehicles([]); setSelected(null); setBatteries([]); setSearched(false); setShowDropdown(true);
-  }, [category]);
+  }, [activeIndex]);
 
   // Perform the actual vehicle search.
   const doSearch = useCallback(async (searchTerm: string, signal?: AbortSignal) => {
@@ -143,15 +165,15 @@ export function QuickFinder() {
     </div>
 
     <div className="replacement-tabs" role="tablist" aria-label="Battery category">
-      {CATEGORIES.map(item => (
+      {categories.map((item, i) => (
         <button
-          key={item}
+          key={item.slug}
           role="tab"
-          aria-selected={category === item}
-          className={category === item ? "active" : ""}
-          onClick={() => setCategory(item)}
+          aria-selected={activeIndex === i}
+          className={activeIndex === i ? "active" : ""}
+          onClick={() => setActiveIndex(i)}
         >
-          {item}
+          {item.name}
         </button>
       ))}
     </div>
@@ -163,8 +185,8 @@ export function QuickFinder() {
         onChange={e => { setTerm(e.target.value); if (selected) { setSelected(null); setBatteries([]); } }}
         onKeyDown={handleKeyDown}
         onFocus={handleFocus}
-        placeholder={PLACEHOLDERS[category]}
-        aria-label={PLACEHOLDERS[category]}
+        placeholder={placeholder}
+        aria-label={placeholder}
         autoComplete="off"
       />
       {loading && !selected && <span className="quick-spinner" aria-label="Searching…" />}
@@ -242,3 +264,4 @@ export function QuickFinder() {
     )}
   </section>;
 }
+

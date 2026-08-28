@@ -154,3 +154,40 @@ export async function getFaqs() {
     .order("category").order("sort_order");
   return data ?? [];
 }
+
+// ---------------------------------------------------------------------------
+// Serviceable pincodes
+// ---------------------------------------------------------------------------
+
+export type ServiceablePincode = {
+  id: string;
+  pincode: string;
+  area_name: string | null;
+  city: string;
+  state: string;
+  is_active: boolean;
+  delivery_estimate: string | null;
+  created_at: string;
+};
+
+export async function getServiceablePincodes(
+  { query, limit = 200 }: { query?: string; limit?: number } = {},
+): Promise<ServiceablePincode[]> {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+  let q = supabase
+    .from("serviceable_pincodes")
+    .select("id, pincode, area_name, city, state, is_active, delivery_estimate, created_at")
+    .order("city")
+    .order("pincode")
+    .limit(limit);
+
+  if (query) {
+    const safe = query.replace(/[%,()]/g, " ").trim();
+    if (safe) q = q.or(`pincode.ilike.%${safe}%,area_name.ilike.%${safe}%,city.ilike.%${safe}%`);
+  }
+
+  const { data } = await q;
+  return (data ?? []) as ServiceablePincode[];
+}
+

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Eyebrow, Breadcrumb, BatteryVisual } from "@/components/ui";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CartQuantity, RemoveLine, CouponForm, ExchangeToggle } from "@/components/cart-line";
+import { CartPincodeGate } from "@/components/cart-pincode-gate";
 import { getCart } from "@/lib/cart/queries";
 
 /** Cart, checkout and order tracking. */
@@ -83,10 +84,7 @@ export async function PurchasePage({ page }: { page: string }) {
           <hr/>
           <div className="total-line"><span>Total</span><strong>{cart.display.total}</strong></div>
           <small>Inclusive of GST ({cart.display.tax})</small>
-          {!checkout && (
-            <Link href="/checkout" className="button button-dark wide">Proceed to checkout <Icon name="arrow"/></Link>
-          )}
-          <p className="summary-secure"><Icon name="shield" size={14}/> Encrypted, secure checkout</p>
+          {!checkout && <CartPincodeGate/>}
         </aside>
       </div>
     )}

@@ -1,0 +1,35 @@
+name: Supabase Keep-Alive
+
+# Runs twice a week (Monday and Thursday at 08:00 UTC = 13:30 IST).
+# Supabase free tier pauses after 1 week of inactivity — two pings
+# per week gives a comfortable margin.
+on:
+  schedule:
+    - cron: "0 8 * * 1" # Monday    08:00 UTC
+    - cron: "0 8 * * 4" # Thursday  08:00 UTC
+  # Allow a manual trigger from the Actions tab for testing.
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping keep-alive endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Hit /api/cron/keep-alive
+        run: |
+          RESPONSE=$(curl --silent --show-error --fail \
+            --max-time 30 \
+            --header "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/keep-alive")
+
+          echo "Response: $RESPONSE"
+
+          # Fail the job if Supabase reported an error
+          if echo "$RESPONSE" | grep -q '"ok":false'; then
+            echo "Keep-alive ping reported failure."
+            exit 1
+          fi
+
+          echo "Keep-alive ping succeeded."

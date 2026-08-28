@@ -665,3 +665,87 @@ export async function saveBanner(_prev: CatalogState, formData: FormData): Promi
   revalidatePath("/");
   return { message: "Banner saved." };
 }
+
+// ---------------------------------------------------------------------------
+// Serviceable pincodes
+// ---------------------------------------------------------------------------
+
+export async function savePincode(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(ADMIN_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "pincodeId");
+  const pincode = text(formData, "pincode");
+  if (!pincode || !/^\d{6}$/.test(pincode)) return { error: "Enter a valid 6-digit pincode." };
+
+  const row = {
+    pincode,
+    area_name: text(formData, "area_name") || null,
+    city: text(formData, "city") || "Bengaluru",
+    state: text(formData, "state") || "Karnataka",
+    is_active: flag(formData, "is_active"),
+    delivery_estimate: text(formData, "delivery_estimate") || "Same day / next day",
+  };
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
+  const { error } = id
+    ? await db.from("serviceable_pincodes").update(row).eq("id", id)
+    : await db.from("serviceable_pincodes").insert(row);
+
+  if (error) {
+    if (/serviceable_pincodes_code_idx/.test(error.message) || /duplicate/.test(error.message)) {
+      return { error: `Pincode ${pincode} is already added.` };
+    }
+    return { error: "Could not save that pincode." };
+  }
+
+  await recordAudit({
+    actorId: who.id, action: id ? "pincode.updated" : "pincode.created",
+    entityType: "serviceable_pincode", entityId: id || null, newValue: row as unknown as Json,
+  });
+  revalidatePath("/admin/pincodes");
+  return { message: `${pincode}${row.area_name ? ` (${row.area_name})` : ""} saved.` };
+}
+
+export async function deletePincode(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(ADMIN_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "pincodeId");
+  if (!id) return { error: "Unknown pincode." };
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).from("serviceable_pincodes").delete().eq("id", id);
+  if (error) return { error: "Could not remove that pincode." };
+
+  await recordAudit({ actorId: who.id, action: "pincode.deleted", entityType: "serviceable_pincode", entityId: id });
+  revalidatePath("/admin/pincodes");
+  return { message: "Pincode removed." };
+}
+
+export async function togglePincode(_prev: CatalogState, formData: FormData): Promise<CatalogState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+  const who = await actor(ADMIN_ROLES);
+  if ("error" in who) return who;
+
+  const id = text(formData, "pincodeId");
+  const active = flag(formData, "is_active");
+  if (!id) return { error: "Unknown pincode." };
+
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).from("serviceable_pincodes").update({ is_active: active }).eq("id", id);
+  if (error) return { error: "Could not update that pincode." };
+
+  await recordAudit({
+    actorId: who.id, action: "pincode.toggled", entityType: "serviceable_pincode", entityId: id,
+    newValue: { is_active: active } as unknown as Json,
+  });
+  revalidatePath("/admin/pincodes");
+  return { message: active ? "Pincode activated." : "Pincode deactivated." };
+}

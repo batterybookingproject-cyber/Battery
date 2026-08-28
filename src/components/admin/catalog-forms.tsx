@@ -7,7 +7,8 @@ import {
   saveProduct, archiveProduct, saveVariant, deleteVariant,
   saveSpecification, deleteSpecification, saveCategory, saveBrand, deleteBrand,
   saveTaxClass, deleteTaxClass, deleteCategory, saveShippingZone, saveShippingRate, 
-  saveStoreSettings, saveCmsPage, saveFaq, saveBanner, type CatalogState, deleteProduct,
+  saveStoreSettings, saveCmsPage, saveFaq, saveBanner, savePincode, deletePincode, togglePincode,
+  type CatalogState, deleteProduct,
 } from "@/lib/admin/catalog-actions";
 import type { EditableProduct } from "@/lib/admin/catalog-queries";
 import { ImageField, useSavedCount } from "@/components/admin/image-field";
@@ -567,6 +568,68 @@ export function BannerForm({ banner }: {
       />
       <label className="check"><input type="checkbox" name="is_active" defaultChecked={banner?.is_active ?? true}/> Active</label>
       <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : "Save banner"}</button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Serviceable pincodes
+// ---------------------------------------------------------------------------
+
+export function PincodeForm({ pincode, onSuccess }: {
+  pincode?: {
+    id: string; pincode: string; area_name: string | null; city: string;
+    state: string; is_active: boolean; delivery_estimate: string | null;
+  };
+  onSuccess?: (msg: string) => void;
+}) {
+  const [state, action, pending] = useActionState(savePincode, EMPTY);
+  const saves = useSavedCount(pending, !!state.message);
+
+  useEffect(() => {
+    if (state.message && onSuccess) onSuccess(state.message);
+  }, [saves, state.message, onSuccess]);
+
+  return (
+    <form action={action} className="admin-form">
+      <Feedback state={state}/>
+      {pincode && <input type="hidden" name="pincodeId" value={pincode.id}/>}
+      <div className="two-inputs">
+        <label>Pincode<input name="pincode" inputMode="numeric" maxLength={6} defaultValue={pincode?.pincode ?? ""} placeholder="560001" required/></label>
+        <label>Area name<input name="area_name" defaultValue={pincode?.area_name ?? ""} placeholder="Koramangala"/></label>
+      </div>
+      <div className="two-inputs">
+        <label>City<input name="city" defaultValue={pincode?.city ?? "Bengaluru"}/></label>
+        <label>State<input name="state" defaultValue={pincode?.state ?? "Karnataka"}/></label>
+      </div>
+      <label>Delivery estimate<input name="delivery_estimate" defaultValue={pincode?.delivery_estimate ?? "Same day / next day"} placeholder="Same day / next day"/></label>
+      <label className="check"><input type="checkbox" name="is_active" defaultChecked={pincode?.is_active ?? true}/> Active — delivery available</label>
+      <button className="button button-dark" disabled={pending}>{pending ? "Saving…" : pincode ? "Update pincode" : "Add pincode"}</button>
+    </form>
+  );
+}
+
+export function DeletePincode({ pincodeId }: { pincodeId: string }) {
+  const [state, action, pending] = useActionState(deletePincode, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="pincodeId" value={pincodeId}/>
+      <button className="remove-link" disabled={pending} title={state.error ?? "Remove this pincode"}>
+        {pending ? "…" : "Remove"}
+      </button>
+    </form>
+  );
+}
+
+export function PincodeToggle({ pincodeId, isActive }: { pincodeId: string; isActive: boolean }) {
+  const [, action, pending] = useActionState(togglePincode, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="pincodeId" value={pincodeId}/>
+      <input type="hidden" name="is_active" value={isActive ? "0" : "1"}/>
+      <button className="reset-link" disabled={pending} title={isActive ? "Deactivate" : "Activate"}>
+        {pending ? "…" : isActive ? "Deactivate" : "Activate"}
+      </button>
     </form>
   );
 }

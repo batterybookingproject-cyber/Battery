@@ -126,13 +126,6 @@ const localBusinessJsonLd = {
       {
         "@type": "OfferCatalog",
         name: "Car Batteries",
-        itemListElement: seoBrands.map(brand => ({
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Product",
-            name: `${brand} Car Battery`,
-          },
-        })),
       },
       {
         "@type": "OfferCatalog",

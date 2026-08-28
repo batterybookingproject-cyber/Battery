@@ -70,6 +70,19 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Parse installation slot
+  const slotRaw = formData.get("installationSlot") as string | null;
+  let installationSlot: { date: string; hour: number } | null = null;
+  if (slotRaw) {
+    try {
+      const slotParsed = JSON.parse(slotRaw);
+      if (slotParsed.date && typeof slotParsed.hour === "number") {
+        installationSlot = { date: slotParsed.date, hour: slotParsed.hour };
+      }
+    } catch { /* ignore invalid JSON */ }
+  }
+  if (!installationSlot) return { error: "Please select an installation time slot." };
+
   const cart = await getCart();
   if (cart.lines.length === 0) return { error: "Your cart is empty." };
   if (cart.totals.grandTotal <= 0) return { error: "This order has nothing to pay." };
@@ -106,6 +119,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
       tax_total: cart.totals.taxTotal,
       grand_total: cart.totals.grandTotal,
       coupon_code: cart.totals.couponCode,
+      installation_slot: installationSlot,
     })
     .select("id, order_number")
     .single();
@@ -293,6 +307,17 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Parse installation slot
+  const codSlotRaw = formData.get("installationSlot") as string | null;
+  let codSlot: { date: string; hour: number } | null = null;
+  if (codSlotRaw) {
+    try {
+      const sp = JSON.parse(codSlotRaw);
+      if (sp.date && typeof sp.hour === "number") codSlot = { date: sp.date, hour: sp.hour };
+    } catch { /* ignore */ }
+  }
+  if (!codSlot) return { error: "Please select an installation time slot." };
+
   const cart = await getCart();
   if (cart.lines.length === 0) return { error: "Your cart is empty." };
 
@@ -320,6 +345,7 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
     grand_total: cart.totals.grandTotal,
     coupon_code: cart.totals.couponCode,
     placed_at: new Date().toISOString(),
+    installation_slot: codSlot,
   }).select("id, order_number").single();
 
   if (error || !order) return { error: "Could not place your order. Please try again." };

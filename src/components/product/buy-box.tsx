@@ -132,20 +132,28 @@ export function NotifyMe({ variantId }: { variantId: string }) {
 /** Pincode serviceability and delivery estimate. */
 export function PincodeCheck() {
   const [state, action, pending] = useActionState(checkPincode, EMPTY_PIN);
+  const result = state.result;
 
   return (
     <form action={action} className="delivery-card">
       <span><Icon name="pin"/></span>
       <div>
         <b>Delivery &amp; installation</b>
-        {state.result
-          ? state.result.serviceable
-            ? <p>{state.result.zone} · {state.result.estimate} · {state.result.charge}</p>
-            : <p>We do not deliver to that pincode yet.</p>
-          : <p>{state.error ?? "Enter your pincode to see your earliest slot."}</p>}
+        {result
+          ? result.serviceable
+            ? <p className="pincode-available">
+                ✅ {[result.area, result.city, result.zone].filter(Boolean).join(", ")}
+                {result.estimate ? ` · ${result.estimate}` : ""}
+                {result.charge ? ` · ${result.charge}` : ""}
+              </p>
+            : <p className="pincode-unavailable" style={{ lineHeight: 1.4, marginTop: 4 }}>
+                ❌ We are not currently available in this location, we will get back soon.
+              </p>
+          : <p>{state.error ?? "Enter your pincode to check delivery availability."}</p>}
         <input name="pincode" inputMode="numeric" maxLength={6} placeholder="560001" aria-label="Pincode"/>
       </div>
       <button disabled={pending}>{pending ? "…" : "Check"}</button>
     </form>
   );
 }
+
