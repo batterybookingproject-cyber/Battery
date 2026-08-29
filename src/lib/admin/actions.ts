@@ -5,9 +5,10 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { getSessionUser } from "@/lib/auth/session";
-import { CATALOGUE_ROLES, ORDER_ROLES, type UserRole } from "@/lib/auth/roles";
+import { CATALOGUE_ROLES, ORDER_ROLES, ADMIN_ROLES, type UserRole } from "@/lib/auth/roles";
 import { recordAudit } from "./audit";
 import { sendOrderShipped, sendOrderDelivered, sendOrderCancelled, sendBackInStock } from "@/lib/email/send";
+import { whatsappBookingSlotReminder, whatsappRequestLocation } from "@/lib/whatsapp/notifications";
 
 export type AdminState = { error?: string; message?: string };
 
@@ -63,6 +64,7 @@ export async function updateOrderStatus(_prev: AdminState, formData: FormData): 
   if (parsed.data === "delivered") await sendOrderDelivered(orderId);
   if (parsed.data === "cancelled") await sendOrderCancelled(orderId, note);
 
+
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${before.order_number}`);
   return { message: `Order moved to ${parsed.data}.` };
@@ -105,6 +107,10 @@ export async function markOutForDelivery(_prev: AdminState, formData: FormData):
   });
 
   await sendOrderShipped(orderId, OWN_DELIVERY, null, null);
+
+  // WhatsApp: send booked time slot reminder + ask for vehicle location
+  await whatsappBookingSlotReminder(orderId);
+  await whatsappRequestLocation(orderId);
 
   revalidatePath("/admin/orders");
   return { message: "Marked out for delivery." };
@@ -232,4 +238,130 @@ export async function setEnquiryStatus(_prev: AdminState, formData: FormData): P
 
   revalidatePath("/admin/enquiries");
   return { message: `Enquiry marked ${parsed.data.replace("_", " ")}.` };
+}
+
+// ─── Coupons ─────────────────────────────────────────────────────────────────
+
+const couponSchema = z.object({
+  code: z.string().trim().toUpperCase().min(2, "Code must be at least 2 characters.").max(30),
+  type: z.enum(["percentage", "fixed", "free_shipping"]),
+  value: z.coerce.number().min(0, "Value must be 0 or more."),
+  minOrderValue: z.coerce.number().min(0).default(0),
+  maxDiscount: z.coerce.number().nullable().optional(),
+  usageLimit: z.coerce.number().int().min(0).nullable().optional(),
+  startsAt: z.string().optional(),
+  endsAt: z.string().optional(),
+});
+
+/**
+ * Create a new coupon from the admin panel.
+ * Validates all fields and ensures the coupon code is unique.
+ */
+export async function createCoupon(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const actor = await requireRole(ADMIN_ROLES);
+  if ("error" in actor) return actor;
+
+  const rawMaxDiscount = formData.get("maxDiscount");
+  const rawUsageLimit = formData.get("usageLimit");
+
+  const parsed = couponSchema.safeParse({
+    code: formData.get("code"),
+    type: formData.get("type"),
+    value: formData.get("value"),
+    minOrderValue: formData.get("minOrderValue") || 0,
+    maxDiscount: rawMaxDiscount && String(rawMaxDiscount).trim() !== "" ? Number(rawMaxDiscount) : null,
+    usageLimit: rawUsageLimit && String(rawUsageLimit).trim() !== "" ? Number(rawUsageLimit) : null,
+    startsAt: formData.get("startsAt") || undefined,
+    endsAt: formData.get("endsAt") || undefined,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form fields." };
+
+  // Type-specific validation
+  if (parsed.data.type === "percentage" && (parsed.data.value < 0 || parsed.data.value > 100)) {
+    return { error: "Percentage must be between 0 and 100." };
+  }
+  if (parsed.data.type === "free_shipping" && parsed.data.value !== 0) {
+    return { error: "Free shipping coupons should have a value of 0." };
+  }
+
+  const supabase = await createClient();
+
+  // Check for duplicate code
+  const { data: existing } = await supabase
+    .from("coupons").select("id").ilike("code", parsed.data.code).maybeSingle();
+  if (existing) return { error: `A coupon with code "${parsed.data.code}" already exists.` };
+
+  const { error } = await supabase.from("coupons").insert({
+    code: parsed.data.code,
+    type: parsed.data.type,
+    value: parsed.data.value,
+    min_order_value: parsed.data.minOrderValue,
+    max_discount: parsed.data.maxDiscount ?? null,
+    usage_limit: parsed.data.usageLimit ?? null,
+    starts_at: parsed.data.startsAt || null,
+    ends_at: parsed.data.endsAt || null,
+    is_active: true,
+    times_used: 0,
+  });
+  if (error) return { error: "Could not create that coupon." };
+
+  await recordAudit({
+    actorId: actor.id, action: "coupon.created", entityType: "coupon",
+    newValue: { code: parsed.data.code, type: parsed.data.type, value: parsed.data.value },
+  });
+
+  revalidatePath("/admin/coupons");
+  return { message: `Coupon "${parsed.data.code}" created.` };
+}
+
+/** Toggle a coupon active/inactive. */
+export async function toggleCoupon(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const actor = await requireRole(ADMIN_ROLES);
+  if ("error" in actor) return actor;
+
+  const couponId = String(formData.get("couponId") ?? "");
+  const activate = formData.get("activate") === "true";
+  if (!couponId) return { error: "Coupon not found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("coupons").update({ is_active: activate }).eq("id", couponId);
+  if (error) return { error: "Could not update that coupon." };
+
+  await recordAudit({
+    actorId: actor.id, action: activate ? "coupon.activated" : "coupon.deactivated",
+    entityType: "coupon", entityId: couponId,
+  });
+
+  revalidatePath("/admin/coupons");
+  return { message: activate ? "Coupon activated." : "Coupon deactivated." };
+}
+
+/** Permanently remove a coupon. */
+export async function deleteCoupon(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+
+  const actor = await requireRole(ADMIN_ROLES);
+  if ("error" in actor) return actor;
+
+  const couponId = String(formData.get("couponId") ?? "");
+  if (!couponId) return { error: "Coupon not found." };
+
+  const supabase = await createClient();
+  const { data: coupon } = await supabase.from("coupons").select("code").eq("id", couponId).maybeSingle();
+  if (!coupon) return { error: "Coupon not found." };
+
+  const { error } = await supabase.from("coupons").delete().eq("id", couponId);
+  if (error) return { error: "Could not delete that coupon." };
+
+  await recordAudit({
+    actorId: actor.id, action: "coupon.deleted", entityType: "coupon", entityId: couponId,
+    oldValue: { code: coupon.code },
+  });
+
+  revalidatePath("/admin/coupons");
+  return { message: `Coupon "${coupon.code}" deleted.` };
 }

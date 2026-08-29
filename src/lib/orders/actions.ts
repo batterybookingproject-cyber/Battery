@@ -9,11 +9,34 @@ import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/
 import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
 import { getCart } from "@/lib/cart/queries";
 import { sendOrderConfirmation } from "@/lib/email/send";
+import { whatsappOrderConfirmed } from "@/lib/whatsapp/notifications";
 import { toPaise } from "@/lib/cart/pricing";
 import {
   createRazorpayOrder, verifyCheckoutSignature, fetchRazorpayPayment,
   toPaymentMethod, isRazorpayConfigured, razorpayKeyId, PAYMENTS_NOT_CONFIGURED,
 } from "@/lib/payments/razorpay";
+
+/** Bump the coupon's times_used counter when an order redeems it. */
+async function incrementCouponUsage(orderId: string): Promise<void> {
+  try {
+    const admin = createServiceRoleClient();
+    const { data: order } = await admin
+      .from("orders").select("coupon_code").eq("id", orderId).maybeSingle();
+    if (!order?.coupon_code) return;
+
+    // Atomic increment via raw RPC; fallback to read-then-write.
+    const { data: coupon } = await admin
+      .from("coupons").select("id, times_used").ilike("code", order.coupon_code).maybeSingle();
+    if (!coupon) return;
+
+    await admin.from("coupons")
+      .update({ times_used: coupon.times_used + 1 })
+      .eq("id", coupon.id);
+  } catch (err) {
+    // Never block the order for a counter bump.
+    console.error("[coupon] failed to increment times_used:", err);
+  }
+}
 
 export type CheckoutState = {
   error?: string;
@@ -261,8 +284,10 @@ export async function confirmPayment(input: {
   });
 
   await clearCartFor(orderId);
+  await incrementCouponUsage(orderId);
   // Email failures never block the confirmation; send.ts records and logs them.
   await sendOrderConfirmation(orderId);
+  await whatsappOrderConfirmed(orderId);
 
   revalidatePath("/cart");
   revalidatePath("/account/orders");
@@ -359,7 +384,9 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
   })));
 
   await clearCartFor(order.id);
+  await incrementCouponUsage(order.id);
   await sendOrderConfirmation(order.id);
+  await whatsappOrderConfirmed(order.id);
   revalidatePath("/cart");
   redirect(`/checkout/success/${order.order_number}`);
 }

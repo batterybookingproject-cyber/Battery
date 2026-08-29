@@ -192,6 +192,8 @@ footer { background:#101917;color:#e7ede4;padding:60px max(24px,calc((100vw - 11
 .exchange-prices { border-color:#e5ded4;background:#fffdf9; }.exchange-prices span { color:#697080; }.stock-out { background:#3a1d16;color:#ffd9c9; }.stock-low { background:#ffe9cf;color:#8a4f16; }.filter-form input { border-color:#ded4c9;background:#fffdf9; }
 
 .coupon-form input { border-color:#ded4c9;background:#fffdf9; }.coupon-error { color:#b64d2c; }.coupon-ok { color:#24468f; }
+.coupon-create-form { max-width:560px; }.coupon-create-form label small { display:block;margin-top:4px;color:#94a099;font-size:9px;text-transform:none;letter-spacing:0;line-height:1.5; }
+.row-actions { display:flex;gap:5px;align-items:center;flex-wrap:wrap; }.row-actions form { display:inline-flex; }
 
 .fitment-intro p { color:#697080; }.fitment-or:before,.fitment-or:after { background:#e5ded4; }
 .fitment-summary { border-color:#cbd9fa;background:#f3f6ff; }.fitment-summary > span { background:#dbe6ff;color:#2456b8; }.fitment-facts svg { color:#2456b8; }.fitment-price b { color:#c44d2e; }.fitment-card { border-color:#e3dcd3;background:#fffdf9; }.fitment-art { background:url('/images/category-car-battery.png') center/cover; }.fitment-art.kind-inverter { background:url('/images/category-inverter-battery.png') center/cover; }.fitment-art.kind-two-wheeler { background:url('/images/category-two-wheeler-battery.png') center/cover; }.fitment-art.kind-solar { background:url('/images/category-solar-battery.png') center/cover; }.fitment-art:before,.fitment-art > .classic-battery { display:none; }.fitment-art > span { background:#fff7ed;color:#b64d2c; }

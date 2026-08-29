@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { verifyWebhookSignature, isWebhookConfigured, toPaymentMethod } from "@/lib/payments/razorpay";
 import { sendOrderConfirmation, sendPaymentFailed } from "@/lib/email/send";
+import { whatsappOrderConfirmed, whatsappPaymentFailed } from "@/lib/whatsapp/notifications";
 import { logSecurityEvent } from "@/lib/security/log";
 
 /**
@@ -126,6 +127,17 @@ export async function POST(request: NextRequest) {
     });
 
     await sendOrderConfirmation(orderId);
+    await whatsappOrderConfirmed(orderId);
+
+    // Increment coupon usage if this order used a coupon.
+    const { data: confirmedOrder } = await admin
+      .from("orders").select("coupon_code").eq("id", orderId).maybeSingle();
+    if (confirmedOrder?.coupon_code) {
+      const { data: cpn } = await admin
+        .from("coupons").select("id, times_used").ilike("code", confirmedOrder.coupon_code).maybeSingle();
+      if (cpn) await admin.from("coupons").update({ times_used: cpn.times_used + 1 }).eq("id", cpn.id);
+    }
+
     return NextResponse.json({ ok: true, confirmed: true });
   }
 
@@ -141,6 +153,7 @@ export async function POST(request: NextRequest) {
       p_reason: payment.error_description ?? "payment failed",
     });
     await sendPaymentFailed(orderId);
+    await whatsappPaymentFailed(orderId);
     return NextResponse.json({ ok: true, failed: true });
   }
 

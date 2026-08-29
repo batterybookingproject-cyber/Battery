@@ -1,0 +1,270 @@
+/**
+ * WhatsApp order notifications (documentation section 14-WA).
+ *
+ * Mirrors the email notification layer — every order lifecycle event
+ * that emails a customer also WhatsApps them. Sending never throws;
+ * failures are logged so the main flow continues unblocked.
+ *
+ * ── Template names ──────────────────────────────────────────────────
+ * You MUST create these templates in Meta Business Manager → WhatsApp
+ * Manager → Message Templates before they work in production. In dev
+ * mode everything is logged to the console.
+ *
+ *   1. order_confirmed       – sent when payment succeeds
+ *   2. order_failed          – sent when payment fails
+ *   3. booking_slot_reminder – sent when order is dispatched, reminds
+ *                              the customer of their booked time slot
+ *
+ * The location-request is an interactive message (no template needed).
+ *
+ * Each template should be set to language "en" and contain the
+ * {{1}}, {{2}}, … body placeholders described below.
+ */
+
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
+import { sendTemplate, sendLocationRequest } from "./client";
+import type { TemplateComponent } from "./client";
+import { siteName } from "@/lib/site";
+
+// ─── Order data loader ──────────────────────────────────────────────────────
+
+interface OrderNotificationData {
+  orderId: string;
+  orderNumber: string;
+  phone: string;
+  customerName: string;
+  grandTotal: number;
+  status: string;
+  items: { title: string; quantity: number }[];
+  address: {
+    line1?: string;
+    city?: string;
+    pincode?: string;
+  };
+  installationSlot?: { date: string; hour: number } | null;
+}
+
+async function loadOrder(orderId: string): Promise<OrderNotificationData | null> {
+  if (!isSupabaseConfigured || !hasServiceRole) return null;
+
+  const admin = createServiceRoleClient();
+  const { data } = await admin
+    .from("orders")
+    .select(`
+      id, order_number, phone, status, grand_total, installation_slot,
+      shipping_address, order_items ( title, quantity )
+    `)
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!data || !data.phone) return null;
+
+  const addr = (data.shipping_address ?? {}) as Record<string, string>;
+
+  return {
+    orderId: data.id,
+    orderNumber: data.order_number,
+    phone: data.phone,
+    customerName: addr.name || "Customer",
+    grandTotal: Number(data.grand_total),
+    status: data.status,
+    items: (data.order_items ?? []).map((i: { title: string; quantity: number }) => ({
+      title: i.title,
+      quantity: i.quantity,
+    })),
+    address: {
+      line1: addr.line1,
+      city: addr.city,
+      pincode: addr.pincode,
+    },
+    installationSlot: data.installation_slot as { date: string; hour: number } | null,
+  };
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function formatCurrency(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function formatSlot(slot: { date: string; hour: number } | null | undefined): string {
+  if (!slot) return "TBD";
+  const d = new Date(slot.date);
+  const dateStr = d.toLocaleDateString("en-IN", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+  });
+  // Correct 12-hour conversion: 0→12 AM, 1-11→AM, 12→12 PM, 13-23→PM
+  const h = slot.hour % 12 || 12;
+  const ampm = slot.hour < 12 ? "AM" : "PM";
+  const endHour = (slot.hour + 1) % 12 || 12;
+  const endAmpm = (slot.hour + 1) < 12 ? "AM" : "PM";
+  return `${dateStr}, ${h}:00 ${ampm} – ${endHour}:00 ${endAmpm}`;
+}
+
+function itemsSummary(items: { title: string; quantity: number }[]): string {
+  return items.map(i => `${i.title} × ${i.quantity}`).join(", ");
+}
+
+// ─── Notification functions ──────────────────────────────────────────────────
+
+/**
+ * 1. Order Confirmed — payment successful.
+ *
+ * Template `order_confirmed` body example:
+ *   "Hi {{1}}! Your {{2}} order {{3}} of {{4}} is confirmed.
+ *    Items: {{5}}. Installation slot: {{6}}.
+ *    Thank you for choosing us! 🔋"
+ *
+ * Parameters:
+ *   {{1}} customer name
+ *   {{2}} site name
+ *   {{3}} order number
+ *   {{4}} grand total
+ *   {{5}} items summary
+ *   {{6}} installation slot
+ */
+export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
+  try {
+    const order = await loadOrder(orderId);
+    if (!order) return;
+
+    const components: TemplateComponent[] = [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: order.customerName },
+          { type: "text", text: siteName },
+          { type: "text", text: order.orderNumber },
+          { type: "text", text: formatCurrency(order.grandTotal) },
+          { type: "text", text: itemsSummary(order.items) },
+          { type: "text", text: formatSlot(order.installationSlot) },
+        ],
+      },
+    ];
+
+    await sendTemplate(order.phone, "order_confirmed", "en", components);
+  } catch (err) {
+    console.error("[whatsapp] order_confirmed notification failed:", err);
+  }
+}
+
+/**
+ * 2. Payment Failed.
+ *
+ * Template `order_failed` body example:
+ *   "Hi {{1}}, payment for your {{2}} order {{3}} of {{4}} could not be
+ *    processed. Please retry or contact us for help."
+ *
+ * Parameters:
+ *   {{1}} customer name
+ *   {{2}} site name
+ *   {{3}} order number
+ *   {{4}} grand total
+ */
+export async function whatsappPaymentFailed(orderId: string): Promise<void> {
+  try {
+    const order = await loadOrder(orderId);
+    if (!order) return;
+
+    const components: TemplateComponent[] = [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: order.customerName },
+          { type: "text", text: siteName },
+          { type: "text", text: order.orderNumber },
+          { type: "text", text: formatCurrency(order.grandTotal) },
+        ],
+      },
+    ];
+
+    await sendTemplate(order.phone, "order_failed", "en", components);
+  } catch (err) {
+    console.error("[whatsapp] order_failed notification failed:", err);
+  }
+}
+
+/**
+ * 3. Booking Slot Reminder — sent when the order is dispatched.
+ *
+ * Reminds the customer of the installation time slot they booked,
+ * so they know when to expect the technician.
+ *
+ * Template `booking_slot_reminder` body example:
+ *   "Hi {{1}}! 🔋
+ *
+ *    Your {{2}} order {{3}} is on its way!
+ *
+ *    📅 Booked slot: {{4}}
+ *    📦 Items: {{5}}
+ *    📍 Delivery to: {{6}}
+ *
+ *    Our technician will arrive during your booked slot.
+ *    Please keep your vehicle accessible."
+ *
+ * Parameters:
+ *   {{1}} customer name
+ *   {{2}} site name
+ *   {{3}} order number
+ *   {{4}} booked installation slot (e.g. "Sat, 30 Aug 2026, 2:00 PM – 3:00 PM")
+ *   {{5}} items summary
+ *   {{6}} delivery address
+ */
+export async function whatsappBookingSlotReminder(orderId: string): Promise<void> {
+  try {
+    const order = await loadOrder(orderId);
+    if (!order) return;
+
+    const addressStr = [order.address.line1, order.address.city, order.address.pincode]
+      .filter(Boolean)
+      .join(", ");
+
+    const components: TemplateComponent[] = [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: order.customerName },
+          { type: "text", text: siteName },
+          { type: "text", text: order.orderNumber },
+          { type: "text", text: formatSlot(order.installationSlot) },
+          { type: "text", text: itemsSummary(order.items) },
+          { type: "text", text: addressStr || "your registered address" },
+        ],
+      },
+    ];
+
+    await sendTemplate(order.phone, "booking_slot_reminder", "en", components);
+  } catch (err) {
+    console.error("[whatsapp] booking_slot_reminder notification failed:", err);
+  }
+}
+
+/**
+ * 4. Share Vehicle Location — sent right after the slot reminder.
+ *
+ * Uses WhatsApp's interactive location-request message type so the
+ * customer gets a native "Share Location" button in the chat, making
+ * it one tap to send their vehicle's exact GPS pin.
+ */
+export async function whatsappRequestLocation(orderId: string): Promise<void> {
+  try {
+    const order = await loadOrder(orderId);
+    if (!order) return;
+
+    const slotStr = formatSlot(order.installationSlot);
+
+    const body =
+      `Hi ${order.customerName}! 🔋\n\n` +
+      `Your ${siteName} order *${order.orderNumber}* is on its way!\n` +
+      `⏰ Your booked slot: *${slotStr}*\n\n` +
+      `Our technician is heading out. Please share your vehicle's ` +
+      `current location so we can reach you quickly and complete the ` +
+      `battery installation on time.\n\n` +
+      `👇 Tap the button below to share your location.`;
+
+    await sendLocationRequest(order.phone, body);
+  } catch (err) {
+    console.error("[whatsapp] location-request notification failed:", err);
+  }
+}

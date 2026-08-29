@@ -144,6 +144,7 @@ export async function getOrders(
 export type OrderDetail = OrderRow & {
   phone: string | null;
   shipping_address: Record<string, string> | null;
+  installation_slot: { date: string; hour: number } | null;
   subtotal: number; discount_total: number; shipping_total: number; tax_total: number;
   coupon_code: string | null; internal_note: string | null;
   exchange_old_battery: boolean;
@@ -171,7 +172,7 @@ export async function getOrderDetail(orderNumber: string): Promise<OrderDetail |
       id, order_number, email, phone, status, payment_status, payment_method,
       grand_total, subtotal, discount_total, shipping_total, tax_total,
       coupon_code, internal_note, created_at, placed_at, shipping_address,
-      exchange_old_battery,
+      exchange_old_battery, installation_slot,
       order_items (
         id, title, sku, quantity, unit_price, line_total, core_charge,
         warranty_months, variant_name,

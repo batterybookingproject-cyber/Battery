@@ -3,7 +3,7 @@ import { AdminShell, AdminEmpty, money, shortDate } from "./shell";
 import { primaryImage, specValue } from "@/lib/catalog/mappers";
 import {
   OrderStatusForm, DispatchForm, ProductStatusToggle, StockAdjustForm,
-  ReviewModeration, EnquiryStatusForm, TableFilter,
+  ReviewModeration, EnquiryStatusForm, TableFilter, CouponToggle, DeleteCoupon,
 } from "./forms";
 import { ArchiveProduct, DeleteProduct } from "./catalog-forms";
 import {
@@ -134,6 +134,31 @@ export async function AdminOrderDetail({ orderNumber }: { orderNumber: string })
           <p className="admin-hint">
             {address.name}<br/>{address.line1}<br/>{address.city} {address.pincode}
           </p>
+        </div>
+
+        <div className="admin-panel">
+          <h3>📅 Installation Slot</h3>
+          {order.installation_slot ? (() => {
+            const slot = order.installation_slot;
+            const d = new Date(slot.date);
+            const dateStr = d.toLocaleDateString("en-IN", {
+              weekday: "long", day: "numeric", month: "short", year: "numeric",
+            });
+            const h = slot.hour % 12 || 12;
+            const ampm = slot.hour < 12 ? "AM" : "PM";
+            const endH = (slot.hour + 1) % 12 || 12;
+            const endAmpm = (slot.hour + 1) < 12 ? "AM" : "PM";
+            return (
+              <div style={{ padding: "12px", background: "var(--admin-bg-alt, #f0f4ff)", borderRadius: "8px" }}>
+                <p style={{ margin: 0, fontWeight: 600, fontSize: "0.95rem" }}>{dateStr}</p>
+                <p style={{ margin: "4px 0 0", fontSize: "1.1rem", fontWeight: 700, color: "var(--admin-accent, #2563eb)" }}>
+                  🕐 {h}:00 {ampm} – {endH}:00 {endAmpm}
+                </p>
+              </div>
+            );
+          })() : (
+            <p className="admin-hint">No slot selected</p>
+          )}
         </div>
 
         <div className="admin-panel">
@@ -302,17 +327,32 @@ export async function AdminCustomers() {
 // ---------------------------------------------------------------------------
 export async function AdminCoupons() {
   const coupons = await getCoupons();
-  return <AdminShell title="Coupons">
-    {coupons.length === 0 ? <AdminEmpty title="No coupons" hint="Seeded coupons and campaigns will appear here."/> : (
+  return <AdminShell title="Coupons" actions={
+    <Link className="button button-dark" href="/admin/coupons/new">Create coupon</Link>
+  }>
+    {coupons.length === 0 ? <AdminEmpty title="No coupons" hint="Create your first coupon to offer discounts to customers."/> : (
       <div className="admin-panel">
         <div className="data-table full-table">
-          <div className="data-row labels"><span>Code</span><span>Type</span><span>Value</span><span>Used</span><span>Active</span></div>
+          <div className="data-row labels" style={{ gridTemplateColumns: 'repeat(8, 1fr)' }}>
+            <span>Code</span><span>Type</span><span>Value</span><span>Min order</span>
+            <span>Used</span><span>Expires</span><span>Status</span><span>Actions</span>
+          </div>
           {coupons.map(c => (
-            <div className="data-row" key={c.id}>
-              <span>{c.code}</span><span>{c.type.replace(/_/g, " ")}</span>
-              <span>{c.type === "percentage" ? `${c.value}%` : money(c.value)}</span>
+            <div className="data-row" key={c.id} style={{ gridTemplateColumns: 'repeat(8, 1fr)' }}>
+              <span><b>{c.code}</b></span>
+              <span>{c.type.replace(/_/g, " ")}</span>
+              <span>{c.type === "percentage" ? `${c.value}%` : c.type === "free_shipping" ? "Free ship" : money(c.value)}</span>
+              <span>{c.min_order_value > 0 ? money(c.min_order_value) : "—"}</span>
               <span>{c.times_used}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</span>
-              <span>{c.is_active ? "yes" : "no"}</span>
+              <span>{c.ends_at ? shortDate(c.ends_at) : "Never"}</span>
+              <span>{c.is_active
+                ? <span style={{ color: "var(--admin-success, #22c55e)" }}>● Active</span>
+                : <span style={{ color: "var(--admin-muted, #94a3b8)" }}>○ Inactive</span>}
+              </span>
+              <span className="row-actions">
+                <CouponToggle couponId={c.id} isActive={c.is_active}/>
+                <DeleteCoupon couponId={c.id}/>
+              </span>
             </div>
           ))}
         </div>

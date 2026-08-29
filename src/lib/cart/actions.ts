@@ -163,11 +163,41 @@ export async function applyCouponCode(_prev: CartActionState, formData: FormData
   const cart = await resolveCart();
   if (!cart) return { error: "Your cart has expired." };
 
-  await supabase.from("carts").update({ coupon_code: code || null }).eq("id", cart.id);
+  // Clearing the coupon
+  if (!code) {
+    await supabase.from("carts").update({ coupon_code: null }).eq("id", cart.id);
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
+    return { message: "Coupon removed." };
+  }
+
+  // Validate the coupon exists and is usable
+  const admin = hasServiceRole ? createServiceRoleClient() : supabase;
+  const { data: coupon } = await admin
+    .from("coupons")
+    .select("code, is_active, starts_at, ends_at, times_used, usage_limit")
+    .ilike("code", code)
+    .maybeSingle();
+
+  if (!coupon) return { error: `Coupon "${code}" not found.` };
+  if (!coupon.is_active) return { error: "This coupon is no longer active." };
+
+  const now = Date.now();
+  if (coupon.starts_at && Date.parse(coupon.starts_at) > now) {
+    return { error: "This coupon is not valid yet." };
+  }
+  if (coupon.ends_at && Date.parse(coupon.ends_at) < now) {
+    return { error: "This coupon has expired." };
+  }
+  if (coupon.usage_limit !== null && coupon.times_used >= coupon.usage_limit) {
+    return { error: "This coupon has reached its usage limit." };
+  }
+
+  await supabase.from("carts").update({ coupon_code: coupon.code }).eq("id", cart.id);
 
   revalidatePath("/cart");
   revalidatePath("/checkout");
-  return code ? { message: `Applied ${code}.` } : { message: "Coupon removed." };
+  return { message: `Coupon "${coupon.code}" applied! 🎉` };
 }
 
 /**

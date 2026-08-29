@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import { Icon } from "@/components/ui";
 import {
   updateOrderStatus, markOutForDelivery, setProductStatus, adjustStock,
-  setReviewStatus, setEnquiryStatus, type AdminState,
+  setReviewStatus, setEnquiryStatus, createCoupon, toggleCoupon, deleteCoupon,
+  type AdminState,
 } from "@/lib/admin/actions";
 
 const EMPTY: AdminState = {};
@@ -138,6 +139,93 @@ export function TableFilter({
         </select>
       )}
       <button className="button button-light">Filter</button>
+    </form>
+  );
+}
+
+// ─── Coupon management forms ─────────────────────────────────────────────────
+
+/** Inline toggle: activate or deactivate a coupon from the listing. */
+export function CouponToggle({ couponId, isActive }: { couponId: string; isActive: boolean }) {
+  const [state, action, pending] = useActionState(toggleCoupon, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="couponId" value={couponId}/>
+      <input type="hidden" name="activate" value={isActive ? "false" : "true"}/>
+      <button className="row-action" disabled={pending} title={state.error ?? ""}>
+        {pending ? "…" : isActive ? "Deactivate" : "Activate"}
+      </button>
+    </form>
+  );
+}
+
+/** Inline delete: remove a coupon. */
+export function DeleteCoupon({ couponId }: { couponId: string }) {
+  const [state, action, pending] = useActionState(deleteCoupon, EMPTY);
+  return (
+    <form action={action}>
+      <input type="hidden" name="couponId" value={couponId}/>
+      <button className="row-action" disabled={pending} title={state.error ?? ""}
+        style={{ color: "var(--admin-danger, #ef4444)" }}>
+        {pending ? "…" : "Delete"}
+      </button>
+    </form>
+  );
+}
+
+/** Full create-coupon form for the /admin/coupons/new page. */
+export function CreateCouponForm() {
+  const [state, action, pending] = useActionState(createCoupon, EMPTY);
+  return (
+    <form action={action} className="admin-form coupon-create-form">
+      <Feedback state={state}/>
+
+      <label>Coupon code
+        <input name="code" placeholder="e.g. SAVE20" required
+          style={{ textTransform: "uppercase" }}/>
+      </label>
+
+      <label>Discount type
+        <select name="type" defaultValue="percentage">
+          <option value="percentage">Percentage (%)</option>
+          <option value="fixed">Fixed amount (₹)</option>
+          <option value="free_shipping">Free shipping</option>
+        </select>
+      </label>
+
+      <label>Value
+        <input name="value" type="number" step="0.01" min="0" defaultValue="10" required/>
+        <small>For percentage type: enter 10 for 10%. For fixed: enter the rupee amount. For free shipping: enter 0.</small>
+      </label>
+
+      <label>Minimum order value (₹)
+        <input name="minOrderValue" type="number" step="0.01" min="0" defaultValue="0"/>
+        <small>Customer must spend at least this much to use the coupon. 0 = no minimum.</small>
+      </label>
+
+      <label>Max discount cap (₹)
+        <input name="maxDiscount" type="number" step="0.01" min="0" placeholder="No cap"/>
+        <small>Optional. Limits the discount for percentage coupons. Leave blank for no cap.</small>
+      </label>
+
+      <label>Usage limit
+        <input name="usageLimit" type="number" step="1" min="0" placeholder="Unlimited"/>
+        <small>Optional. How many times this coupon can be used in total. Leave blank for unlimited.</small>
+      </label>
+
+      <label>Starts at
+        <input name="startsAt" type="datetime-local"/>
+        <small>Optional. Coupon becomes valid from this date. Leave blank for immediately.</small>
+      </label>
+
+      <label>Expires at
+        <input name="endsAt" type="datetime-local"/>
+        <small>Optional. Coupon expires after this date. Leave blank for no expiry.</small>
+      </label>
+
+      <button className="button button-dark" disabled={pending}>
+        {pending ? "Creating…" : "Create coupon"} <Icon name="arrow" size={15}/>
+      </button>
     </form>
   );
 }
