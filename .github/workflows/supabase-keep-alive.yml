@@ -19,16 +19,26 @@ jobs:
     steps:
       - name: Hit /api/cron/keep-alive
         run: |
-          RESPONSE=$(curl --silent --show-error --fail \
+          # Use --write-out to capture HTTP status separately from body.
+          # Do NOT use --fail so we always see the response body for debugging.
+          HTTP_STATUS=$(curl --silent --show-error \
             --max-time 30 \
+            --write-out "%{http_code}" \
+            --output /tmp/keep_alive_response.txt \
             --header "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "${{ secrets.APP_URL }}/api/cron/keep-alive")
 
-          echo "Response: $RESPONSE"
+          RESPONSE=$(cat /tmp/keep_alive_response.txt)
+          echo "HTTP Status : $HTTP_STATUS"
+          echo "Response    : $RESPONSE"
 
-          # Fail the job if Supabase reported an error
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "Keep-alive ping failed with status $HTTP_STATUS."
+            exit 1
+          fi
+
           if echo "$RESPONSE" | grep -q '"ok":false'; then
-            echo "Keep-alive ping reported failure."
+            echo "Keep-alive ping reported a Supabase error."
             exit 1
           fi
 
