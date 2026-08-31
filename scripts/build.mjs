@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 // Building into .next while `next dev` is running can briefly serve missing
 // CSS assets, which makes unstyled images flash at their natural dimensions.
 const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
-  env: { ...process.env, NEXT_DIST_DIR: ".next-build" },
+  // Use .next in CI (like AWS Amplify) so the deploy succeeds, but .next-build locally to protect dev.
+  env: { ...process.env, NEXT_DIST_DIR: process.env.CI ? ".next" : ".next-build" },
   stdio: "inherit",
 });
 
