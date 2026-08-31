@@ -56,11 +56,12 @@ const finderFaqJsonLd = {
   ],
 };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category } = await searchParams;
   return (
     <StoreShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(finderFaqJsonLd) }} />
-      <FinderPage />
+      <FinderPage selectedCategorySlug={category} />
     </StoreShell>
   );
 }

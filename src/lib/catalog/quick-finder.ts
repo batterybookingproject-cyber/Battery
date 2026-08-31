@@ -27,6 +27,8 @@ export type FittingBattery = {
   slug: string;
   title: string;
   brand: string | null;
+  image: string | null;
+  imageAlt: string;
   capacity: string;
   warrantyMonths: number;
   price: string;
@@ -176,6 +178,7 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
       slug, title, price, compare_at_price, core_charge, warranty_months, tone,
       brands ( name ),
       product_variants ( stock_quantity ),
+      product_images ( url, alt_text, is_primary, sort_order ),
       product_specifications ( spec_key, spec_value, spec_unit )
     `)
     .in("id", productIds)
@@ -187,11 +190,15 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
     core_charge: number; warranty_months: string; tone: string;
     brands: { name: string } | null;
     product_variants: { stock_quantity: number }[];
+    product_images: { url: string; alt_text: string; is_primary: boolean; sort_order: number }[];
     product_specifications: { spec_key: string; spec_value: string; spec_unit: string | null }[];
   };
 
   return ((data ?? []) as unknown as Row[])
     .map(p => {
+      const image = p.product_images
+        ?.slice()
+        .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0];
       const capacitySpec = p.product_specifications.find(s => s.spec_key === "Capacity");
       const capacity = capacitySpec
         ? `${capacitySpec.spec_value}${capacitySpec.spec_unit ? ` ${capacitySpec.spec_unit}` : ""}`
@@ -201,6 +208,8 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
         slug: p.slug,
         title: p.title,
         brand: p.brands?.name ?? null,
+        image: image?.url ?? null,
+        imageAlt: image?.alt_text || p.title,
         capacity,
         warrantyMonths: parseInt(p.warranty_months, 10) || 0,
         price: inr(p.price),

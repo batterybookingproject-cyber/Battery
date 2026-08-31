@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { otpStore } from "@/lib/whatsapp/store";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
@@ -14,20 +14,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, phone });
     }
 
-    const storedData = otpStore.get(phone);
+    const supabase = createServiceRoleClient();
+    
+    // Fetch OTP record
+    const { data: storedData, error: dbError } = await supabase
+      .from("otp_codes")
+      .select("*")
+      .eq("phone", phone)
+      .single();
 
-    if (storedData) {
-      if (storedData.expiresAt < Date.now()) {
-        otpStore.delete(phone);
-        return NextResponse.json({ error: "OTP expired" }, { status: 400 });
-      }
+    if (dbError || !storedData) {
+      return NextResponse.json({ error: "Invalid OTP code" }, { status: 400 });
+    }
 
-      if (storedData.code === code) {
-        otpStore.delete(phone); // Burn OTP after use
-        return NextResponse.json({ success: true, phone });
-      }
+    if (new Date(storedData.expires_at) < new Date()) {
+      await supabase.from("otp_codes").delete().eq("phone", phone);
+      return NextResponse.json({ error: "OTP expired" }, { status: 400 });
+    }
+
+    if (storedData.code === code) {
+      await supabase.from("otp_codes").delete().eq("phone", phone); // Burn OTP after use
+      return NextResponse.json({ success: true, phone });
     }
     
+    // Increment attempts if incorrect
+    await supabase
+      .from("otp_codes")
+      .update({ attempts: storedData.attempts + 1 })
+      .eq("phone", phone);
+
     return NextResponse.json({ error: "Invalid OTP code" }, { status: 400 });
   } catch (error) {
     console.error("Error in WhatsApp verify:", error);

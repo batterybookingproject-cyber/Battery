@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/track-order" },
 };
 
-export default function Page() {
-  return <StoreShell><PurchasePage page="track-order" /></StoreShell>;
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  return <StoreShell><PurchasePage page="track-order" error={error} /></StoreShell>;
 }

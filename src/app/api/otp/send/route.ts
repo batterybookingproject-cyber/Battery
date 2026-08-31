@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createOtp, normalisePhone } from "@/lib/otp/store";
+import { normalisePhone } from "@/lib/otp/store";
 import { sendWhatsAppOtp } from "@/lib/otp/whatsapp";
 import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
 
@@ -32,7 +32,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 });
     }
 
-    const code = createOtp(parsed.data.phone);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const supabase = (await import("@/lib/supabase/server")).createServiceRoleClient();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    
+    await supabase.from("otp_codes").upsert({
+      phone: parsed.data.phone,
+      code,
+      expires_at: expiresAt,
+      attempts: 0
+    });
+
     const result = await sendWhatsAppOtp(parsed.data.phone, code);
 
     if (!result.ok) {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { otpStore } from "@/lib/whatsapp/store";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
@@ -12,11 +12,23 @@ export async function POST(request: Request) {
     // Generate 6-digit OTP
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     
-    // Store with 5-minute expiration
-    otpStore.set(phone, {
-      code,
-      expiresAt: Date.now() + 5 * 60 * 1000
-    });
+    // Store with 5-minute expiration in Supabase
+    const supabase = createServiceRoleClient();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    
+    const { error: dbError } = await supabase
+      .from("otp_codes")
+      .upsert({
+        phone,
+        code,
+        expires_at: expiresAt,
+        attempts: 0
+      });
+
+    if (dbError) {
+      console.error("Database error storing OTP:", dbError);
+      return NextResponse.json({ error: "Failed to generate OTP" }, { status: 500 });
+    }
 
     const token = process.env.WHATSAPP_ACCESS_TOKEN;
     const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;

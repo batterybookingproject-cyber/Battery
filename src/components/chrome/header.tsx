@@ -7,7 +7,7 @@ import type { Suggestion } from "@/lib/catalog/suggest";
 import type { CartLine } from "@/lib/cart/queries";
 
 type MenuData = { categories: { slug: string; name: string }[]; brands: { slug: string; name: string }[] };
-type CartSummary = { count: number; total: string; lines: Pick<CartLine, "variantId" | "title" | "quantity" | "lineTotal" | "tone" | "image">[] };
+type CartSummary = { count: number; total: string; lines: Pick<CartLine, "variantId" | "title" | "quantity" | "lineTotal" | "tone" | "image" | "capacity" | "warrantyMonths" | "category">[] };
 
 /**
  * Sticky header: mega-menu, search overlay, live cart count and the mini-cart
@@ -49,6 +49,7 @@ export function SiteHeader({ menu, cart, compareCount = 0 }: { menu: MenuData; c
         </button>
         <Link href="/battery-finder">Battery finder</Link>
         <Link href="/deals">Offers</Link>
+        <Link href="/compare">Compare</Link>
         <Link href="/blog">Guides</Link>
       </nav>
 
@@ -204,7 +205,13 @@ function MiniCart({ cart, onClose }: { cart: CartSummary; onClose: () => void })
                     ? <img className="product-photo" src={line.image} alt="" loading="lazy"/>
                     : <Icon name="bolt" size={18}/>}
                 </span>
-                <div><b>{line.title}</b><small>Qty {line.quantity}</small></div>
+                <div>
+                  <b>{line.title}</b>
+                  <small style={{ display: "block", color: "var(--muted)", margin: "2px 0 4px" }}>
+                    {line.capacity}{line.capacity && " · "}{line.warrantyMonths} months warranty
+                  </small>
+                  <small>Qty {line.quantity}</small>
+                </div>
                 <span>{line.lineTotal.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })}</span>
               </div>
             ))}

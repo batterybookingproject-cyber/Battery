@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Icon } from "@/components/ui";
+import { BatteryVisual, Icon } from "@/components/ui";
 import type { VehicleMatch, FittingBattery, FinderCategoryTab } from "@/lib/catalog/quick-finder";
 
 /** Hardcoded fallback shown on first render before the DB responds. */
@@ -241,7 +241,12 @@ export function QuickFinder() {
           <div className="quick-batteries">
             {batteries.map(battery => (
               <Link className="quick-battery" href={`/products/${battery.slug}`} key={battery.slug}>
-                <div>
+                <div className="quick-battery-media">
+                  {battery.image
+                    ? <img src={battery.image} alt={battery.imageAlt} loading="lazy"/>
+                    : <BatteryVisual tone={battery.tone} compact/>}
+                </div>
+                <div className="quick-battery-copy">
                   <small>{battery.brand ?? "Battery"}</small>
                   <b>{battery.title}</b>
                   <p>
@@ -264,4 +269,3 @@ export function QuickFinder() {
     )}
   </section>;
 }
-

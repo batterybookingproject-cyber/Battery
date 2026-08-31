@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyOtp, normalisePhone } from "@/lib/otp/store";
+import { normalisePhone } from "@/lib/otp/store";
 
 const verifySchema = z.object({
   phone: z.string().trim().regex(/^(\+91[\s-]?)?[6-9]\d{9}$/, "Enter a valid Indian mobile number."),
@@ -25,11 +25,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = verifyOtp(parsed.data.phone, parsed.data.code);
+    const supabase = (await import("@/lib/supabase/server")).createServiceRoleClient();
+    
+    const { data: storedData, error: dbError } = await supabase
+      .from("otp_codes")
+      .select("*")
+      .eq("phone", parsed.data.phone)
+      .single();
 
-    if (!result.valid) {
-      return NextResponse.json({ error: result.error, verified: false }, { status: 400 });
+    if (dbError || !storedData) {
+      return NextResponse.json({ error: "Invalid OTP code", verified: false }, { status: 400 });
     }
+
+    if (new Date(storedData.expires_at) < new Date()) {
+      await supabase.from("otp_codes").delete().eq("phone", parsed.data.phone);
+      return NextResponse.json({ error: "OTP expired", verified: false }, { status: 400 });
+    }
+
+    if (storedData.code !== parsed.data.code) {
+      await supabase
+        .from("otp_codes")
+        .update({ attempts: storedData.attempts + 1 })
+        .eq("phone", parsed.data.phone);
+      return NextResponse.json({ error: "Invalid OTP code", verified: false }, { status: 400 });
+    }
+
+    // Success - burn OTP
+    await supabase.from("otp_codes").delete().eq("phone", parsed.data.phone);
 
     const normalised = normalisePhone(parsed.data.phone);
     return NextResponse.json({

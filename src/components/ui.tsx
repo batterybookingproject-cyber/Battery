@@ -32,7 +32,15 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 }
 
 export function Logo() {
-  return <Link href="/" className="logo" aria-label="BatteryBooking home"><img src="/images/logo.jpg" alt="" className="logo-img"/><span>Battery<span>Booking</span></span></Link>;
+  return <Link href="/" className="logo" aria-label="BatteryBooking home">
+    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="2" y="2" width="28" height="28" rx="9" fill="#081b33"/>
+      <path d="M10 8v2M22 8v2" stroke="#9fc7ff" strokeWidth="2" strokeLinecap="round"/>
+      <rect x="7" y="9.5" width="18" height="14" rx="3.3" fill="none" stroke="#fff" strokeWidth="2"/>
+      <path d="m17.1 11.6-4.4 6.2h3.55l-1.1 3.7 4.55-6.35h-3.62l1.02-3.55Z" fill="#4da3ff"/>
+    </svg>
+    <span className="brand-wordmark"><span className="brand-core">Battery</span><span className="brand-accent">Booking</span></span>
+  </Link>;
 }
 
 export function BatteryVisual({ tone = "olive", compact = false }: { tone?: string; compact?: boolean }) {

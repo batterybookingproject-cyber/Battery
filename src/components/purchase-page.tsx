@@ -5,8 +5,11 @@ import { CartQuantity, RemoveLine, CouponForm, ExchangeToggle } from "@/componen
 import { CartPincodeGate } from "@/components/cart-pincode-gate";
 import { getCart } from "@/lib/cart/queries";
 
+import { trackOrderAction } from "@/lib/orders/track";
+import { useActionState } from "react";
+
 /** Cart, checkout and order tracking. */
-export async function PurchasePage({ page }: { page: string }) {
+export async function PurchasePage({ page, error }: { page: string, error?: string }) {
   if (page === "track-order") {
     return <main className="simple-page">
       <Breadcrumb items={["Track order"]}/>
@@ -14,9 +17,19 @@ export async function PurchasePage({ page }: { page: string }) {
         <Eyebrow>ORDER TRACKING</Eyebrow>
         <h1>Where&apos;s my battery?</h1>
         <p>Enter your order number and email address to see the latest delivery status.</p>
-        <label>Order number<input placeholder="e.g. VL-10284"/></label>
-        <label>Email address<input placeholder="you@example.com"/></label>
-        <button className="button button-dark wide">Track order <Icon name="arrow"/></button>
+        
+        {error === "not_found" && (
+          <div className="form-error">We couldn&apos;t find an order with that number and email combination.</div>
+        )}
+        {error === "missing_fields" && (
+          <div className="form-error">Order number and email are required.</div>
+        )}
+
+        <form action={trackOrderAction}>
+          <label>Order number<input name="orderNumber" required placeholder="e.g. BB-10284"/></label>
+          <label>Email address<input name="email" type="email" required placeholder="you@example.com"/></label>
+          <button type="submit" className="button button-dark wide">Track order <Icon name="arrow"/></button>
+        </form>
       </div>
     </main>;
   }

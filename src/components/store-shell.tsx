@@ -7,6 +7,15 @@ import { getMenuData } from "@/lib/catalog/suggest";
 import { getCart } from "@/lib/cart/queries";
 import { getCompareSlugs } from "@/lib/catalog/compare";
 
+const announcementItems = [
+  "⚡ Battery replacement in just 2 hours",
+  "🚗 Free doorstep installation",
+  "✅ Genuine batteries from trusted brands",
+  "♻️ Old battery exchange available",
+  "📞 Call 080 6100 4100 for instant support",
+  "🛡️ Up to 60 months warranty",
+];
+
 /**
  * Storefront chrome (documentation section 6.5).
  *
@@ -20,9 +29,12 @@ export async function StoreShell({ children, admin = false }: { children: ReactN
   const [menu, cart, comparing] = await Promise.all([getMenuData(), getCart(), getCompareSlugs()]);
 
   return <div className="battery-store">
-    <div className="announcement">
-      <span><Icon name="bolt" size={13}/> Bengaluru&apos;s battery replacement desk</span>
-      <span className="announce-right">Genuine batteries · Free installation · Old battery exchange</span>
+    <div className="announcement" aria-label={announcementItems.join(" · ")}>
+      <div className="announcement-track" aria-hidden="true">
+        {[...announcementItems, ...announcementItems, ...announcementItems].map((item, index) => (
+          <span className="announcement-item" key={`${item}-${index}`}>{item}</span>
+        ))}
+      </div>
     </div>
 
     <SiteHeader
@@ -34,7 +46,8 @@ export async function StoreShell({ children, admin = false }: { children: ReactN
         lines: cart.lines.map(l => ({
           variantId: l.variantId, title: l.title,
           quantity: l.quantity, lineTotal: l.lineTotal, tone: l.tone,
-          image: l.image,
+          image: l.image, capacity: l.capacity, warrantyMonths: l.warrantyMonths,
+          category: l.category
         })),
       }}
     />

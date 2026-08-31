@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { siteUrl, siteName, siteTagline, geo, seoBrands, serviceAreas } from "@/lib/site";
 import { ToastProvider } from "@/components/chrome/toast";
 import { Analytics } from "@/components/chrome/analytics";
-import { PageLoader } from "@/components/chrome/page-loader";
 import "./globals.css";
 
 /** Search engine verification codes — set in .env.local after verifying in each console. */
@@ -200,7 +199,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
-        <PageLoader/>
         <ToastProvider>{children}</ToastProvider>
         <Analytics/>
       </body>
