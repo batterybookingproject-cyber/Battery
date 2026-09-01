@@ -15,74 +15,81 @@ import {
  * Admin routes still require email/password authentication.
  */
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  try {
+    const { pathname } = request.nextUrl;
 
-  // Before the backend is provisioned the storefront must still work, so the
-  // guards stay out of the way — except over the back office. Without a
-  // database there is no session to check, which would leave /admin open to
-  // anyone who guessed the URL on a half-configured deployment.
-  if (!isSupabaseConfigured) {
-    if (isAdminPath(pathname)) {
+    // Before the backend is provisioned the storefront must still work, so the
+    // guards stay out of the way — except over the back office. Without a
+    // database there is no session to check, which would leave /admin open to
+    // anyone who guessed the URL on a half-configured deployment.
+    if (!isSupabaseConfigured) {
+      if (isAdminPath(pathname)) {
+        const url = request.nextUrl.clone();
+        url.pathname = ADMIN_LOGIN_PATH;
+        url.search = "?error=unconfigured";
+        return NextResponse.redirect(url);
+      }
+      return NextResponse.next();
+    }
+
+    const { response, user, supabase } = await updateSession(request);
+
+    const adminPath = isAdminPath(pathname);
+
+    // Non-admin routes: no auth required. Just refresh the session if present.
+    if (!adminPath) return response;
+
+    // ── Admin routes below ──────────────────────────────────────────────
+
+    if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = ADMIN_LOGIN_PATH;
-      url.search = "?error=unconfigured";
+      url.search = `?next=${encodeURIComponent(pathname)}`;
       return NextResponse.redirect(url);
     }
-    return NextResponse.next();
-  }
 
-  const { response, user, supabase } = await updateSession(request);
+    // Already signed in as staff: skip the back-office sign-in screen.
+    if (pathname === ADMIN_LOGIN_PATH) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, status")
+        .eq("id", user.id)
+        .maybeSingle();
 
-  const adminPath = isAdminPath(pathname);
+      if (profile?.status === "active" && isStaff(profile.role)) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+      return response;
+    }
 
-  // Non-admin routes: no auth required. Just refresh the session if present.
-  if (!adminPath) return response;
-
-  // ── Admin routes below ──────────────────────────────────────────────
-
-  if (!user) {
-    const url = request.nextUrl.clone();
-    url.pathname = ADMIN_LOGIN_PATH;
-    url.search = `?next=${encodeURIComponent(pathname)}`;
-    return NextResponse.redirect(url);
-  }
-
-  // Already signed in as staff: skip the back-office sign-in screen.
-  if (pathname === ADMIN_LOGIN_PATH) {
+    // Check admin role permissions
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, status")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (profile?.status === "active" && isStaff(profile.role)) {
+    const allowed = rolesForAdminPath(pathname);
+    const permitted =
+      profile?.status === "active" && !!profile.role && allowed.includes(profile.role);
+
+    if (!permitted) {
       const url = request.nextUrl.clone();
-      url.pathname = "/admin";
-      url.search = "";
+      url.pathname = "/";
+      url.search = "?error=forbidden";
       return NextResponse.redirect(url);
     }
+
     return response;
+  } catch (err) {
+    // If middleware fails (Supabase down, network timeout, etc.), let the
+    // request through rather than showing a 500 to every visitor.
+    console.error("[middleware] Unhandled error, passing request through:", err);
+    return NextResponse.next();
   }
-
-  // Check admin role permissions
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, status")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const allowed = rolesForAdminPath(pathname);
-  const permitted =
-    profile?.status === "active" && !!profile.role && allowed.includes(profile.role);
-
-  if (!permitted) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "?error=forbidden";
-    return NextResponse.redirect(url);
-  }
-
-  return response;
 }
 
 export const config = {

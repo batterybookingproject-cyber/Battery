@@ -11,3 +11,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const { q, status } = await searchParams;
   return <AdminProducts query={q} status={status} />;
 }
+
+show car info also what there are ordering

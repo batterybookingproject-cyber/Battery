@@ -1,0 +1,17 @@
+node_modules
+.next
+.next-build
+.git
+.github
+.agents
+.claude
+.env
+.env.*
+.env.local
+*.md
+old_globals.css
+extracted_css.txt
+test_cart.mjs
+skills-lock.json
+supabase
+tsconfig.tsbuildinfo

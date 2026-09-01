@@ -15,87 +15,95 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
  * compatibility.
  */
 export async function GET(request: NextRequest) {
-  const code = new URL(request.url).searchParams.get("code")?.trim() ?? "";
+  try {
+    const code = new URL(request.url).searchParams.get("code")?.trim() ?? "";
 
-  if (!/^\d{6}$/.test(code)) {
-    return NextResponse.json(
-      { serviceable: false, error: "Enter a valid 6-digit pincode." },
-      { status: 400 },
-    );
-  }
+    if (!/^\d{6}$/.test(code)) {
+      return NextResponse.json(
+        { serviceable: false, error: "Enter a valid 6-digit pincode." },
+        { status: 400 },
+      );
+    }
 
-  if (!isSupabaseConfigured) {
-    return NextResponse.json(
-      { serviceable: false, error: "Database not configured." },
-      { status: 503 },
-    );
-  }
+    if (!isSupabaseConfigured) {
+      return NextResponse.json(
+        { serviceable: false, error: "Database not configured." },
+        { status: 503 },
+      );
+    }
 
-  const supabase = await createClient();
+    const supabase = await createClient();
 
-  type PinRow = {
-    pincode: string;
-    area_name: string | null;
-    city: string | null;
-    state: string | null;
-    is_active: boolean;
-    delivery_estimate: string | null;
-  };
+    type PinRow = {
+      pincode: string;
+      area_name: string | null;
+      city: string | null;
+      state: string | null;
+      is_active: boolean;
+      delivery_estimate: string | null;
+    };
 
-  // 1. Check the dedicated serviceable_pincodes table first.
-  const { data: pin } = await supabase
-    .from("serviceable_pincodes")
-    .select("pincode, area_name, city, state, is_active, delivery_estimate")
-    .eq("pincode", code)
-    .maybeSingle() as unknown as { data: PinRow | null };
+    // 1. Check the dedicated serviceable_pincodes table first.
+    const { data: pin } = await supabase
+      .from("serviceable_pincodes")
+      .select("pincode, area_name, city, state, is_active, delivery_estimate")
+      .eq("pincode", code)
+      .maybeSingle() as unknown as { data: PinRow | null };
 
-  if (pin) {
-    if (!pin.is_active) {
+    if (pin) {
+      if (!pin.is_active) {
+        return NextResponse.json({
+          serviceable: false,
+          pincode: code,
+          area: pin.area_name,
+          city: pin.city,
+          message: "Delivery to this pincode is temporarily unavailable.",
+        });
+      }
+
+      // Look up the shipping zone/rate for charge info.
+      const zoneInfo = await resolveShippingZone(supabase, code);
+
       return NextResponse.json({
-        serviceable: false,
+        serviceable: true,
         pincode: code,
         area: pin.area_name,
         city: pin.city,
-        message: "Delivery to this pincode is temporarily unavailable.",
+        state: pin.state,
+        estimate: pin.delivery_estimate ?? zoneInfo.estimate,
+        charge: zoneInfo.charge,
+        zone: zoneInfo.zone,
       });
     }
 
-    // Look up the shipping zone/rate for charge info.
+    // 2. Fallback: check shipping_zones pincodes array (backward compat).
     const zoneInfo = await resolveShippingZone(supabase, code);
+    if (zoneInfo.found) {
+      return NextResponse.json({
+        serviceable: true,
+        pincode: code,
+        area: null,
+        city: null,
+        state: null,
+        estimate: zoneInfo.estimate,
+        charge: zoneInfo.charge,
+        zone: zoneInfo.zone,
+      });
+    }
 
+    // 3. Not deliverable.
     return NextResponse.json({
-      serviceable: true,
+      serviceable: false,
       pincode: code,
-      area: pin.area_name,
-      city: pin.city,
-      state: pin.state,
-      estimate: pin.delivery_estimate ?? zoneInfo.estimate,
-      charge: zoneInfo.charge,
-      zone: zoneInfo.zone,
+      message: "We do not deliver to this pincode yet.",
     });
+  } catch (err) {
+    console.error("[pincode API]", err);
+    return NextResponse.json(
+      { serviceable: false, error: "Could not check pincode right now." },
+      { status: 500 },
+    );
   }
-
-  // 2. Fallback: check shipping_zones pincodes array (backward compat).
-  const zoneInfo = await resolveShippingZone(supabase, code);
-  if (zoneInfo.found) {
-    return NextResponse.json({
-      serviceable: true,
-      pincode: code,
-      area: null,
-      city: null,
-      state: null,
-      estimate: zoneInfo.estimate,
-      charge: zoneInfo.charge,
-      zone: zoneInfo.zone,
-    });
-  }
-
-  // 3. Not deliverable.
-  return NextResponse.json({
-    serviceable: false,
-    pincode: code,
-    message: "We do not deliver to this pincode yet.",
-  });
 }
 
 // ---------------------------------------------------------------------------
