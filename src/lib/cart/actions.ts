@@ -2,7 +2,6 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
@@ -25,7 +24,7 @@ const quantity = z.coerce.number().int().min(0).max(20);
  * "could not open a cart" instead of a 500 on every add-to-cart.
  */
 function guestClient() {
-  if (!hasServiceRole) return null;
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
     return createServiceRoleClient();
   } catch {
@@ -43,8 +42,12 @@ async function resolveCart(): Promise<{ id: string } | null> {
   if (user) {
     const { data: existing } = await supabase.from("carts").select("id").eq("user_id", user.id).maybeSingle();
     if (existing) return existing;
-    const { data: created } = await supabase
+    const { data: created, error } = await supabase
       .from("carts").insert({ user_id: user.id }).select("id").maybeSingle();
+    
+    if (error) {
+      throw new Error(`User cart creation failed: ${error.message}`);
+    }
     return created ?? null;
   }
 
@@ -54,7 +57,9 @@ async function resolveCart(): Promise<{ id: string } | null> {
   // the browser cannot read or set, so the server — not the request — decides
   // which cart is reachable.
   const admin = guestClient();
-  if (!admin) return null;
+  if (!admin) {
+    throw new Error("Server configuration error: missing service role key for guest carts.");
+  }
 
   let token = store.get(CART_COOKIE)?.value;
   if (token) {
@@ -62,17 +67,25 @@ async function resolveCart(): Promise<{ id: string } | null> {
     if (existing) return existing;
   }
 
-  token = randomUUID();
-  store.set(CART_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  token = crypto.randomUUID();
+  try {
+    store.set(CART_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  } catch (err: any) {
+    throw new Error(`Failed to set cart cookie: ${err.message}`);
+  }
 
-  const { data: created } = await admin
+  const { data: created, error } = await admin
     .from("carts").insert({ session_token: token }).select("id").maybeSingle();
+    
+  if (error) {
+    throw new Error(`Guest cart creation failed: ${error.message}`);
+  }
   return created ?? null;
 }
 
@@ -100,7 +113,13 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   if (!variant) return { error: "That product is no longer available." };
   if (variant.stock_quantity < 1) return { error: "That battery is out of stock." };
 
-  const cart = await resolveCart();
+  let cart;
+  try {
+    cart = await resolveCart();
+  } catch (err: any) {
+    return { error: err.message || "Could not open a cart. Please try again." };
+  }
+  
   if (!cart) return { error: "Could not open a cart. Please try again." };
 
   const { data: existing } = await db

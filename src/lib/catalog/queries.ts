@@ -19,7 +19,7 @@ import {
 
 const PRODUCT_SELECT = `
   slug, title, price, compare_at_price, warranty_months, tone, badge, short_description, core_charge,
-  product_variants ( stock_quantity, low_stock_threshold ),
+  product_variants ( id, stock_quantity, low_stock_threshold, is_default ),
   brands ( name ),
   categories ( name ),
   product_specifications ( spec_key, spec_value, spec_unit, display_order ),

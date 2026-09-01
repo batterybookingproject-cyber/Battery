@@ -15,6 +15,7 @@ export type FitBattery = {
   /** Primary uploaded photo. Null falls back to the illustrated battery. */
   image: string | null;
   imageAlt: string;
+  variantId: string;
 };
 
 /** Collection slug -> finder category, used to lock the finder on a listing page. */

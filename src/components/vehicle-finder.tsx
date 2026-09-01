@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, useActionState, useEffect, type ReactNode } from "react";
 import { Icon, Eyebrow, BatteryVisual } from "@/components/ui";
 import type { FinderCategory, FitBattery, FitModel } from "@/data/fitment";
 import { inr, initials, modelKeyOf, groupKind, slugify } from "@/lib/format";
+import { addToCart } from "@/lib/cart/actions";
+import { toast } from "@/components/chrome/toast";
+import { trackAddToCart } from "@/lib/analytics/events";
 
 export type FinderProps = {
   categories: Record<string, FinderCategory>;
@@ -154,7 +157,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
                 <Link href={`/products/${slugify(battery.name)}`} style={{ position: "absolute", inset: 0, zIndex: 1 }} aria-label={`View ${battery.name} details`}/>
                 <div className="fitment-actions" style={{ position: "relative", zIndex: 2 }}>
                   <Link className="button button-dark" href={`/products/${slugify(battery.name)}`}>View battery <Icon name="arrow"/></Link>
-                  <Link className="button button-light" href="/cart">Add to cart</Link>
+                  <FinderAddToCart battery={battery} />
                 </div>
               </div>
             </article>)}
@@ -168,4 +171,29 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
     </section>
     {!model && children}
   </>;
+}
+
+function FinderAddToCart({ battery }: { battery: FitBattery }) {
+  const [state, action, pending] = useActionState(addToCart, {});
+
+  useEffect(() => {
+    if (!state.message) return;
+    toast(state.message);
+    trackAddToCart({
+      item_id: battery.variantId,
+      item_name: battery.name,
+      price: battery.price,
+      quantity: 1,
+    });
+  }, [state.message, battery]);
+
+  return (
+    <form action={action}>
+      <input type="hidden" name="variantId" value={battery.variantId} />
+      <input type="hidden" name="quantity" value="1" />
+      <button className="button button-light" disabled={pending || !battery.variantId} onClick={(e) => e.stopPropagation()}>
+        {pending ? "Adding…" : "Add to cart"}
+      </button>
+    </form>
+  );
 }

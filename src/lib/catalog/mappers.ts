@@ -14,7 +14,7 @@ export type SpecRow = { spec_key: string; spec_value: string; spec_unit: string 
 export type ProductRow = {
   slug: string;
   core_charge?: number | null;
-  product_variants?: { stock_quantity: number; low_stock_threshold: number }[];
+  product_variants?: { id: string; stock_quantity: number; low_stock_threshold: number; is_default: boolean }[];
   title: string;
   price: number;
   compare_at_price: number | null;
@@ -169,6 +169,7 @@ export function toCompareProduct(row: ProductRow): CompareProduct {
 
 export function toFitBattery(row: ProductRow): FitBattery {
   const photo = primaryImage(row.product_images);
+  const variant = row.product_variants?.slice().sort((a, b) => Number(b.is_default) - Number(a.is_default))[0];
   return {
     name: row.title,
     brand: row.brands?.name ?? "",
@@ -179,6 +180,7 @@ export function toFitBattery(row: ProductRow): FitBattery {
     mrp: row.compare_at_price ?? row.price,
     warranty: row.warranty_months || "None",
     tone: row.tone,
+    variantId: variant?.id ?? "",
     ...(row.badge ? { tag: row.badge } : {}),
   };
 }
