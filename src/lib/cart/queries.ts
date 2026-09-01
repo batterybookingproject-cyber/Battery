@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
 import { primaryImage } from "@/lib/catalog/mappers";
 import {
@@ -89,7 +89,7 @@ const CART_SELECT = `
 
 /** The shipping rule used for quoting. Bengaluru is the default zone. */
 async function loadShippingRule(
-  supabase: Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createServiceRoleClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<ShippingRule | null> {
   const { data } = await supabase
     .from("shipping_rates")
@@ -144,11 +144,9 @@ function specOf(specs: { spec_key: string; spec_value: string; spec_unit: string
  * Signed in, the cookie client: RLS enforces ownership on every read and write,
  * so nothing here has to be trusted.
  *
- * A guest has no auth.uid() for a policy to match, and the carts policies in
- * migration 0008 deliberately grant anon nothing — guest carts were always
- * meant to be handled server side. The session token lives in an httpOnly
- * cookie the browser cannot read or set, so the server decides which cart is
- * reachable; the service role only carries that decision out.
+ * Guest carts are now allowed through RLS policies (migration 0021) that grant
+ * anonymous access to rows keyed by session_token, so the regular client works
+ * for both signed-in users and guests.
  */
 export async function cartAccess() {
   const supabase = await createClient();
@@ -156,8 +154,7 @@ export async function cartAccess() {
   if (user) return { db: supabase, user, token: null as string | null };
 
   const token = await readCartToken();
-  const admin = hasServiceRole ? createServiceRoleClient() : null;
-  return { db: admin ?? supabase, user: null, token };
+  return { db: supabase, user: null, token };
 }
 
 /**

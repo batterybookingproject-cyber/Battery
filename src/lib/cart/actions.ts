@@ -3,8 +3,8 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { CART_COOKIE, cartAccess } from "./queries";
 
 export type CartActionState = { error?: string; message?: string };
@@ -17,20 +17,7 @@ const quantity = z.coerce.number().int().min(0).max(20);
  * Signed-in users get a cart keyed to their id; guests get an httpOnly cookie
  * holding an unguessable token.
  */
-/**
- * Service-role client for guest carts, or null when the key is absent.
- *
- * Returning null rather than throwing means a half-configured deployment shows
- * "could not open a cart" instead of a 500 on every add-to-cart.
- */
-function guestClient() {
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
-  try {
-    return createServiceRoleClient();
-  } catch {
-    return null;
-  }
-}
+// Guest carts are handled using the supabase client directly now that RLS allows it.
 
 async function resolveCart(): Promise<{ id: string } | null> {
   const supabase = await createClient();
@@ -51,19 +38,11 @@ async function resolveCart(): Promise<{ id: string } | null> {
     return created ?? null;
   }
 
-  // Guest: there is no auth.uid() to match a policy against, so the carts
-  // policies in 0008 deliberately grant anon nothing at all and guest carts go
-  // through the service role instead. The token comes from an httpOnly cookie
-  // the browser cannot read or set, so the server — not the request — decides
-  // which cart is reachable.
-  const admin = guestClient();
-  if (!admin) {
-    throw new Error("Server configuration error: missing service role key for guest carts.");
-  }
+  // Guest carts rely on the session token and the anonymous RLS policy.
 
   let token = store.get(CART_COOKIE)?.value;
   if (token) {
-    const { data: existing } = await admin.from("carts").select("id").eq("session_token", token).maybeSingle();
+    const { data: existing } = await supabase.from("carts").select("id").eq("session_token", token).maybeSingle();
     if (existing) return existing;
   }
 
@@ -80,7 +59,7 @@ async function resolveCart(): Promise<{ id: string } | null> {
     throw new Error(`Failed to set cart cookie: ${err.message}`);
   }
 
-  const { data: created, error } = await admin
+  const { data: created, error } = await supabase
     .from("carts").insert({ session_token: token }).select("id").maybeSingle();
     
   if (error) {
@@ -191,8 +170,7 @@ export async function applyCouponCode(_prev: CartActionState, formData: FormData
   }
 
   // Validate the coupon exists and is usable
-  const admin = hasServiceRole ? createServiceRoleClient() : supabase;
-  const { data: coupon } = await admin
+  const { data: coupon } = await supabase
     .from("coupons")
     .select("code, is_active, starts_at, ends_at, times_used, usage_limit")
     .ilike("code", code)
@@ -230,9 +208,8 @@ export async function mergeGuestCart(userId: string): Promise<void> {
   const token = store.get(CART_COOKIE)?.value;
   if (!token) return;
 
-  // Reads and rewrites a guest cart by its token, which no policy grants — the
-  // same server-side path guest carts always take.
-  const supabase = guestClient() ?? await createClient();
+  // Reads and rewrites a guest cart by its token, which is allowed by the guest RLS policy.
+  const supabase = await createClient();
   const { data: guestCart } = await supabase
     .from("carts").select("id").eq("session_token", token).maybeSingle();
   if (!guestCart) return;
