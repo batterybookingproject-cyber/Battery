@@ -7,10 +7,14 @@
  * seed.sql is in supabase/seed-data/catalogue.json.
  */
 
-export type FitModel = { name: string; fuel: string; years: string; group: string };
+export type FitModel = { name: string; fuel: string; years: string; group: string[] };
 export type FitMake = { name: string; models: FitModel[] };
 export type FitBattery = {
   name: string; brand: string; group: string;
+  /** URL slug for linking to the product detail page. */
+  slug: string;
+  /** Formatted capacity string, e.g. "150 Ah" — empty for products without a Capacity spec. */
+  capacity: string;
   price: number; mrp: number; warranty: string; tone: string; tag?: string;
   /** Primary uploaded photo. Null falls back to the illustrated battery. */
   image: string | null;
@@ -24,6 +28,7 @@ export const collectionCategories: Record<string, string> = {
   "inverter-batteries": "Inverter",
   "two-wheeler-batteries": "Two-wheeler",
   "solar-batteries": "Solar",
+  "generator-batteries": "Generator",
 };
 
 export type FinderCategory = {
@@ -36,7 +41,21 @@ export type FinderCategory = {
   searchNoun: string;
   /** Filled in from the vehicles table at request time. */
   makes: FitMake[];
+  /**
+   * True for categories that don't use vehicle fitment (inverter, solar,
+   * generator). The finder skips the vehicle brand/model steps and instead
+   * shows a product brand picker → inline product list.
+   */
+  noFitment?: boolean;
+  /** Collection slug used to link to the full listing page. */
+  collectionSlug?: string;
+  /**
+   * Products pre-loaded for no-fitment categories (inverter, solar, generator).
+   * Populated by getFinderData() at request time — empty array here.
+   */
+  noFitmentBatteries?: FitBattery[];
 };
+
 
 /**
  * Wording for each finder category. `makes` is always empty here and is
@@ -72,6 +91,8 @@ export const finderCategories: Record<string, FinderCategory> = {
     modelHint: "Pick the VA rating printed on your inverter.",
     searchNoun: "inverter brands",
     makes: [],
+    noFitment: true,
+    collectionSlug: "inverter-batteries",
   },
   Solar: {
     symbol: "☼",
@@ -82,5 +103,20 @@ export const finderCategories: Record<string, FinderCategory> = {
     modelHint: "Pick the system size you have installed or planned.",
     searchNoun: "solar brands",
     makes: [],
+    noFitment: true,
+    collectionSlug: "solar-batteries",
+  },
+  Generator: {
+    symbol: "⚡",
+    makeStep: "Generator brand",
+    modelStep: "Generator model",
+    makeHeading: "Pick your generator brand",
+    makeHint: "Choose the brand of your generator.",
+    modelHint: "Pick the exact model.",
+    searchNoun: "generator brands",
+    makes: [],
+    noFitment: true,
+    collectionSlug: "generator-batteries",
   },
 };
+

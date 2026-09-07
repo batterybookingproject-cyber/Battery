@@ -70,7 +70,7 @@ export function categoryLabel(name: string | null | undefined): string {
  * and "Case" is the field people naturally fill in. Reading both means a
  * correctly described product cannot silently fail to match a vehicle.
  */
-export const FITMENT_SPEC_KEYS = ["Fitment group", "Case"] as const;
+export const FITMENT_SPEC_KEYS = ["Fitment Group", "Fitment group", "Case"] as const;
 
 /**
  * The fitment group a product belongs to, upper-cased to match vehicles, which
@@ -172,8 +172,10 @@ export function toFitBattery(row: ProductRow): FitBattery {
   const variant = row.product_variants?.slice().sort((a, b) => Number(b.is_default) - Number(a.is_default))[0];
   return {
     name: row.title,
+    slug: row.slug,
     brand: row.brands?.name ?? "",
     group: fitmentGroupOf(row.product_specifications),
+    capacity: specValue(row.product_specifications, "Capacity") ?? "",
     image: photo?.url ?? null,
     imageAlt: photo?.alt_text || row.title,
     price: row.price,
@@ -184,6 +186,7 @@ export function toFitBattery(row: ProductRow): FitBattery {
     ...(row.badge ? { tag: row.badge } : {}),
   };
 }
+
 
 /** Which finder category a vehicle row belongs to. */
 export const VEHICLE_TYPE_TO_CATEGORY: Record<string, string> = {
@@ -205,12 +208,24 @@ export function toFitMakes(rows: VehicleRow[]): FitMake[] {
       make = { name: row.make, models: [] };
       makes.set(row.make, make);
     }
-    make.models.push({
-      name: row.model,
-      fuel: row.variant ?? "",
-      years: row.year_from && row.year_to ? `${row.year_from}–${row.year_to}` : "",
-      group: row.fitment_group,
-    });
+    const years = row.year_from && row.year_to ? `${row.year_from}–${row.year_to}` : "";
+    const modelKey = `${row.model}|${row.variant ?? ""}|${years}`;
+    // Merge entries that share the same model + variant + year range.
+    const existing = make.models.find(
+      m => `${m.name}|${m.fuel}|${m.years}` === modelKey,
+    );
+    if (existing) {
+      if (!existing.group.includes(row.fitment_group)) {
+        existing.group.push(row.fitment_group);
+      }
+    } else {
+      make.models.push({
+        name: row.model,
+        fuel: row.variant ?? "",
+        years,
+        group: [row.fitment_group],
+      });
+    }
   }
   return [...makes.values()];
 }

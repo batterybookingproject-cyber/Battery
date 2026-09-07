@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, isValidElement, cloneElement, useEffect } from "react";
+import { useActionState, useState, isValidElement, cloneElement, useEffect, useRef } from "react";
 import type { ReactNode, ReactElement } from "react";
 import { Icon } from "@/components/ui";
 import {
@@ -74,12 +74,9 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
       <fieldset>
         <legend>Basics</legend>
         <label>Title<input name="title" defaultValue={product?.title ?? ""} required/></label>
-        <div className="two-inputs">
-          <label>URL slug <small>(auto from title if blank)</small>
+        <label>URL slug <small>(auto from title if blank)</small>
             <input name="slug" defaultValue={product?.slug ?? ""} placeholder="amaron-hi-life-55b24r"/>
           </label>
-          <label>SKU<input name="sku" defaultValue={product?.sku ?? ""} required/></label>
-        </div>
         <label>Short description<input name="short_description" defaultValue={product?.short_description ?? ""} placeholder="45 Ah · B24 case · 380+ CCA"/></label>
         <label>Description<textarea name="description" rows={4} defaultValue={product?.description ?? ""}/></label>
       </fieldset>
@@ -240,23 +237,25 @@ export function SpecForm({ productId, spec, onSuccess }: {
 }) {
   const [state, action, pending] = useActionState(saveSpecification, EMPTY);
   const saves = useSavedCount(pending, !!state.message);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.message && onSuccess) onSuccess(state.message);
   }, [saves, state.message, onSuccess]);
 
+  const autoSave = () => { if (spec && formRef.current) formRef.current.requestSubmit(); };
+
   return (
-    <form action={action} className="admin-inline-form">
+    <form ref={formRef} action={action} className="admin-inline-form">
       <Feedback state={state}/>
       <input type="hidden" name="productId" value={productId}/>
       {spec && <input type="hidden" name="specId" value={spec.id}/>}
       <div className="variant-grid">
-        <input name="spec_key" defaultValue={spec?.spec_key ?? ""} placeholder="Name (e.g. Capacity)" required/>
-        <input name="spec_value" defaultValue={spec?.spec_value ?? ""} placeholder="Value" required/>
-        <input name="spec_unit" defaultValue={spec?.spec_unit ?? ""} placeholder="Unit"/>
-        <input name="display_order" type="number" defaultValue={spec?.display_order ?? 0} placeholder="Order"/>
-        <label className="check"><input type="checkbox" name="is_filterable" defaultChecked={spec?.is_filterable ?? false}/> Filter</label>
-        <button className="row-action" disabled={pending}>{pending ? "…" : "Save"}</button>
+        <input name="spec_key" defaultValue={spec?.spec_key ?? ""} placeholder="Name (e.g. Capacity)" required onBlur={autoSave}/>
+        <input name="spec_value" defaultValue={spec?.spec_value ?? ""} placeholder="Value" required onBlur={autoSave}/>
+        <input name="spec_unit" defaultValue={spec?.spec_unit ?? ""} placeholder="Unit" onBlur={autoSave}/>
+        <label className="check"><input type="checkbox" name="is_filterable" defaultChecked={spec?.is_filterable ?? false} onChange={autoSave}/> Filter</label>
+        {!spec && <button className="row-action" disabled={pending}>{pending ? "…" : "Save"}</button>}
       </div>
     </form>
   );

@@ -8,7 +8,7 @@ export function inr(amount: number) {
 
 export function initials(name: string) { return name.split(" ").map(word => word[0]).join("").slice(0, 2).toUpperCase(); }
 
-export function modelKeyOf(model: FitModel) { return `${model.name}|${model.fuel}`; }
+export function modelKeyOf(model: FitModel) { return `${model.name}|${model.fuel}|${model.years}`; }
 
 export function groupKind(group: string) { return group.startsWith("TW") ? "two-wheeler" : group.startsWith("INV") ? "inverter" : group.startsWith("SOL") ? "solar" : "car"; }
 

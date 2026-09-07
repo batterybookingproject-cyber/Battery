@@ -63,9 +63,13 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
   const price = num(formData, "price") ?? 0;
   const compare = num(formData, "compare_at_price");
 
+  // Auto-generate SKU from slug (or title) if not provided.
+  const slug = slugify(text(formData, "slug") || title);
+  const sku = text(formData, "sku") || slug;
+
   const parsed = productSchema.safeParse({
     title,
-    sku: text(formData, "sku"),
+    sku,
     price,
     warranty_months: text(formData, "warranty_months") || "0",
     status: text(formData, "status") || "active",
@@ -79,7 +83,7 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
 
   const row = {
     title: parsed.data.title,
-    slug: slugify(text(formData, "slug") || title),
+    slug,
     sku: parsed.data.sku,
     description: text(formData, "description") || null,
     short_description: text(formData, "short_description") || null,
@@ -131,12 +135,27 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     low_stock_threshold: num(formData, "low_stock_threshold") ?? 5, is_default: true,
   });
 
-  // Add common filterable specifications
-  await supabase.from("product_specifications").insert([
+  // Determine whether the chosen category uses vehicle fitment.
+  // Inverter, Solar and Generator batteries don't have a DIN case size.
+  const NO_FITMENT_SLUGS = new Set(["inverter-batteries", "solar-batteries", "generator-batteries"]);
+  let isNoFitmentCategory = false;
+  if (row.category_id) {
+    const { data: catRow } = await supabase
+      .from("categories").select("slug").eq("id", row.category_id).maybeSingle();
+    isNoFitmentCategory = catRow ? NO_FITMENT_SLUGS.has(catRow.slug) : false;
+  }
+
+  // Add common filterable specifications.
+  // "Case" (DIN case size) is only relevant for vehicle batteries — skip it
+  // for inverter, solar and generator products.
+  const defaultSpecs = [
     { product_id: created.id, spec_key: "Capacity", spec_value: "-", spec_unit: "Ah", display_order: 10, is_filterable: true },
     { product_id: created.id, spec_key: "Voltage", spec_value: "12", spec_unit: "V", display_order: 20, is_filterable: true },
-    { product_id: created.id, spec_key: "Case", spec_value: "-", display_order: 30, is_filterable: true },
-  ]);
+    ...(!isNoFitmentCategory
+      ? [{ product_id: created.id, spec_key: "Case", spec_value: "-", display_order: 30, is_filterable: true }]
+      : []),
+  ];
+  await supabase.from("product_specifications").insert(defaultSpecs);
 
   await recordAudit({
     actorId: who.id, action: "product.created", entityType: "product", entityId: created.id,
@@ -146,6 +165,7 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
   revalidatePath("/admin/products");
   redirect(`/admin/products/${created.id}`);
 }
+
 
 /** Turns Postgres constraint errors into something a shop manager can act on. */
 function describe(message: string): string {
@@ -255,19 +275,26 @@ export async function saveSpecification(_prev: CatalogState, formData: FormData)
   if (!productId || !key || !value) return { error: "Enter both a name and a value." };
 
   const supabase = await createClient();
+
+  // Auto-assign display order: Voltage → 1, Capacity → 2, Fitment Group → 3, others → 99.
+  const SPEC_ORDER: Record<string, number> = { voltage: 1, capacity: 2, "fitment group": 3 };
+  // Normalize legacy "Case" key to "Fitment Group".
+  const normalizedKey = key.toLowerCase() === "case" ? "Fitment Group" : key;
+  const displayOrder = SPEC_ORDER[normalizedKey.toLowerCase()] ?? 99;
+
   let error;
   if (specId) {
     ({ error } = await supabase.from("product_specifications").update({
-      spec_key: key, spec_value: value,
+      spec_key: normalizedKey, spec_value: value,
       spec_unit: text(formData, "spec_unit") || null,
-      display_order: num(formData, "display_order") ?? 0,
+      display_order: displayOrder,
       is_filterable: flag(formData, "is_filterable"),
     }).eq("id", specId));
   } else {
     ({ error } = await supabase.from("product_specifications").insert({
-      product_id: productId, spec_key: key, spec_value: value,
+      product_id: productId, spec_key: normalizedKey, spec_value: value,
       spec_unit: text(formData, "spec_unit") || null,
-      display_order: num(formData, "display_order") ?? 0,
+      display_order: displayOrder,
       is_filterable: flag(formData, "is_filterable"),
     }));
   }

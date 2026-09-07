@@ -318,6 +318,15 @@ export async function getFinderData(): Promise<FinderData> {
   const makesByCategory = toMakesByCategory(vehicles.data as unknown as VehicleRow[]);
   const rows = batteries.data as unknown as ProductRow[];
 
+  // Build a category-name → products map for no-fitment categories.
+  // We use the categories join already present in PRODUCT_SELECT.
+  const productsByCategory: Record<string, typeof rows> = {};
+  for (const row of rows) {
+    const catName = row.categories?.name ?? "";
+    if (!productsByCategory[catName]) productsByCategory[catName] = [];
+    productsByCategory[catName].push(row);
+  }
+
   // Map DB categories to finder steps. Only include categories currently active in the database.
   const categories: Record<string, FinderCategory> = {};
   
@@ -326,6 +335,7 @@ export async function getFinderData(): Promise<FinderData> {
 
   for (const dbCat of (dbCategories.data ?? [])) {
     const fitmentName = collectionCategories[dbCat.slug] || dbCat.name;
+    const makes = makesByCategory[fitmentName] ?? [];
     const config = finderCategories[fitmentName] || {
       symbol: "⚡",
       makeStep: "Brand",
@@ -335,8 +345,19 @@ export async function getFinderData(): Promise<FinderData> {
       modelHint: `Pick the exact model.`,
       searchNoun: "brands",
       makes: [],
+      // Auto-detect: if this category has no vehicle data in the DB, treat it
+      // as no-fitment so the finder skips the brand/model steps.
+      noFitment: makes.length === 0,
+      collectionSlug: dbCat.slug,
     };
-    categories[dbCat.name] = { ...config, makes: makesByCategory[fitmentName] ?? [] };
+
+    // For no-fitment categories, pre-load the products so the finder can show
+    // a brand picker → inline product list without an extra fetch.
+    const noFitmentBatteries = (config.noFitment || makes.length === 0)
+      ? (productsByCategory[dbCat.name] ?? []).map(toFitBattery)
+      : undefined;
+
+    categories[dbCat.name] = { ...config, makes, noFitmentBatteries };
   }
 
   return {
@@ -345,3 +366,4 @@ export async function getFinderData(): Promise<FinderData> {
     groupSpec: toGroupSpec(rows),
   };
 }
+

@@ -68,6 +68,12 @@ export type FinderCategoryTab = {
   slug: string;
   /** Search placeholder, e.g. "Search your car — Creta, Swift, Nexon…" */
   placeholder: string;
+  /**
+   * True for categories that don't use vehicle fitment (inverter, solar,
+   * generator). The QuickFinder will redirect to the collection page instead
+   * of showing a vehicle search.
+   */
+  noFitment?: boolean;
 };
 
 /** Placeholder text per finder-friendly category name. */
@@ -76,6 +82,7 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   Inverter: "Search your inverter — Luminous, 900 VA…",
   "Two-wheeler": "Search your bike — Activa, Splendor…",
   Solar: "Search your solar system — 2 kW…",
+  Generator: "Browse generator batteries by capacity…",
 };
 
 function buildPlaceholder(name: string): string {
@@ -87,11 +94,14 @@ function buildPlaceholder(name: string): string {
  * names. Falls back to a hardcoded set when Supabase is not configured.
  */
 export async function getFinderCategories(): Promise<FinderCategoryTab[]> {
+  // Slugs that don't use vehicle fitment — customers browse by capacity / brand.
+  const NO_FITMENT_SLUGS = new Set(["inverter-batteries", "solar-batteries", "generator-batteries"]);
+
   const fallback: FinderCategoryTab[] = [
     { name: "Car", slug: "car-batteries", placeholder: PLACEHOLDER_MAP.Car },
-    { name: "Inverter", slug: "inverter-batteries", placeholder: PLACEHOLDER_MAP.Inverter },
+    { name: "Inverter", slug: "inverter-batteries", placeholder: PLACEHOLDER_MAP.Inverter, noFitment: true },
     { name: "Two-wheeler", slug: "two-wheeler-batteries", placeholder: PLACEHOLDER_MAP["Two-wheeler"] },
-    { name: "Solar", slug: "solar-batteries", placeholder: PLACEHOLDER_MAP.Solar },
+    { name: "Solar", slug: "solar-batteries", placeholder: PLACEHOLDER_MAP.Solar, noFitment: true },
   ];
 
   if (!isSupabaseConfigured) return fallback;
@@ -112,9 +122,11 @@ export async function getFinderCategories(): Promise<FinderCategoryTab[]> {
       name: finderName,
       slug: cat.slug,
       placeholder: buildPlaceholder(finderName),
+      noFitment: NO_FITMENT_SLUGS.has(cat.slug),
     };
   });
 }
+
 
 /** Vehicles matching a partial make or model within one category. */
 export async function findVehicles(category: string, term: string, limit = 8): Promise<VehicleMatch[]> {
@@ -223,4 +235,45 @@ export async function findBatteriesForGroup(group: string, limit = 6): Promise<F
       };
     })
     .sort((a, b) => Number(a.price.replace(/[^0-9]/g, "")) - Number(b.price.replace(/[^0-9]/g, "")));
+}
+
+export type CategoryBrand = { name: string; slug: string; count: number };
+
+/**
+ * Returns distinct brands (name, slug, product count) for a given category
+ * slug. Used by the QuickFinder to show a brand picker for no-fitment
+ * categories (inverter, solar, generator) instead of a static "Browse" link.
+ */
+export async function getBrandsForCategory(categorySlug: string): Promise<CategoryBrand[]> {
+  if (!isSupabaseConfigured) return [];
+  const supabase = await createClient();
+
+  // Look up category id from slug.
+  const { data: catRow } = await supabase
+    .from("categories").select("id").eq("slug", categorySlug).maybeSingle();
+  if (!catRow) return [];
+
+  // Fetch active products in that category, joined to brands.
+  const { data } = await supabase
+    .from("products")
+    .select("brands ( name )")
+    .eq("status", "active")
+    .eq("category_id", catRow.id);
+
+  if (!data) return [];
+
+  // Collapse to unique brand names with counts.
+  const counts = new Map<string, number>();
+  for (const row of data as { brands: { name: string } | null }[]) {
+    const name = row.brands?.name;
+    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+
+  return [...counts.entries()]
+    .map(([name, count]) => ({
+      name,
+      slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+      count,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

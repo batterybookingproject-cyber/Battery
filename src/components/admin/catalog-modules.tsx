@@ -44,6 +44,15 @@ export async function AdminProductEdit({ id }: { id: string }) {
     </AdminShell>;
   }
 
+  // Resolve the category slug from the already-fetched options list
+  // (avoids a separate DB join on the products query).
+  const categorySlug = options.categories.find(c => c.id === product.category_id)?.slug ?? null;
+
+  // Categories that don't use vehicle fitment — no need to add fitment data.
+  const NO_FITMENT_SLUGS = ["inverter-batteries", "solar-batteries", "generator-batteries"];
+  const isNoFitment = categorySlug ? NO_FITMENT_SLUGS.includes(categorySlug) : false;
+
+
   return <AdminShell title="Catalogue" actions={<>
     <Link className="button button-light" href={`/products/${product.slug}`}>View</Link>
     <Link className="button button-light" href="/admin/products">All products</Link>
@@ -71,18 +80,30 @@ export async function AdminProductEdit({ id }: { id: string }) {
 
         <div className="admin-panel">
           <h3>Specifications</h3>
-          {product.product_specifications.length === 0
-            ? <p className="admin-hint">No specifications yet. These power the filters and the comparison table.</p>
-            : product.product_specifications
-                .slice().sort((a, b) => a.display_order - b.display_order)
-                .map(s => (
-                  <div className="side-row" key={s.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <DeleteSpec productId={product.id} specId={s.id}/>
+          {(() => {
+            // For no-fitment categories, hide the fitment group spec — it doesn't apply.
+            const isFitmentKey = (k: string) => { const lc = k.toLowerCase(); return lc === "case" || lc === "fitment group"; };
+            const visibleSpecs = isNoFitment
+              ? product.product_specifications.filter(s => !isFitmentKey(s.spec_key))
+              : product.product_specifications;
+            return visibleSpecs.length === 0
+              ? <p className="admin-hint">No specifications yet. These power the filters and the comparison table.</p>
+              : visibleSpecs
+                  .slice().sort((a, b) => a.display_order - b.display_order)
+                  .map(s => (
+                    <div className="side-row" key={s.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <DeleteSpec productId={product.id} specId={s.id}/>
+                      </div>
+                      <SpecForm productId={product.id} spec={s}/>
                     </div>
-                    <SpecForm productId={product.id} spec={s}/>
-                  </div>
-                ))}
+                  ));
+          })()}
+          {isNoFitment && product.product_specifications.some(s => { const lc = s.spec_key.toLowerCase(); return lc === "case" || lc === "fitment group"; }) && (
+            <p className="admin-hint" style={{ color: "var(--color-warning, #b45309)", marginBottom: 8 }}>
+              ⚠ This product has a &ldquo;Fitment Group&rdquo; spec which doesn&apos;t apply to {categorySlug?.replace("-batteries", "")} batteries. You can delete it.
+            </p>
+          )}
           <Expandable label="Add a specification">
             <SpecForm productId={product.id}/>
           </Expandable>
@@ -109,6 +130,15 @@ export async function AdminProductEdit({ id }: { id: string }) {
           <Expandable label="Upload an image"><ImageUpload productId={product.id}/></Expandable>
         </div>
 
+        {isNoFitment ? (
+          <div className="admin-panel">
+            <h3>Vehicle fitment</h3>
+            <p className="admin-hint">
+              This product is in a <b>no-fitment</b> category (inverter, solar or generator). Vehicle fitment does not apply — customers browse by capacity and brand, not by vehicle model.
+            </p>
+          </div>
+        ) : null}
+
         <div className="admin-panel">
           <h3>Danger zone</h3>
           <p className="admin-hint">Archiving hides the product from the storefront but keeps order history intact.</p>
@@ -118,6 +148,7 @@ export async function AdminProductEdit({ id }: { id: string }) {
     </div>
   </AdminShell>;
 }
+
 
 // ---------------------------------------------------------------------------
 // Taxonomy

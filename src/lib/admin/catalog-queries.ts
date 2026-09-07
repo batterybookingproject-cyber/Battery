@@ -15,6 +15,8 @@ export type EditableProduct = {
   id: string; title: string; slug: string; sku: string;
   description: string | null; short_description: string | null;
   brand_id: string | null; category_id: string | null; tax_class_id: string | null;
+  /** Slug of the selected category, used to detect no-fitment types (inverter, solar, generator). */
+  category_slug: string | null;
   price: number; compare_at_price: number | null; cost: number | null;
   core_charge: number; warranty_months: string;
   weight_kg: number | null; length_mm: number | null; width_mm: number | null; height_mm: number | null;
@@ -49,8 +51,13 @@ export async function getProductForEdit(id: string): Promise<EditableProduct | n
     `)
     .eq("id", id)
     .maybeSingle();
-  return (data as unknown as EditableProduct) ?? null;
+  if (!data) return null;
+  // category_slug is not stored on the product row — it is resolved in
+  // AdminProductEdit by matching category_id against the options list.
+  return { ...data as unknown as EditableProduct, category_slug: null };
 }
+
+
 
 /** Options for the product editor's select fields. */
 export async function getProductFormOptions() {
