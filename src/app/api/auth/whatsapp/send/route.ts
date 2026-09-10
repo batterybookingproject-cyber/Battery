@@ -42,8 +42,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, simulated: true });
     }
 
-    // PRODUCTION MODE: Send real WhatsApp message via Meta Cloud API
-    const response = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
+    // PRODUCTION: Send OTP via WhatsApp authentication template
+    const response = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -51,10 +51,10 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        to: phone.replace("+", ""), // Meta expects phone without the plus sign
+        to: phone.replace("+", ""),
         type: "template",
         template: {
-          name: "authentication", // Default Meta OTP template name
+          name: "battery_otp",
           language: { code: "en_US" },
           components: [
             {
@@ -74,8 +74,11 @@ export async function POST(request: Request) {
 
     const result = await response.json();
     if (!response.ok) {
-      console.error("WhatsApp API Error:", result);
-      return NextResponse.json({ error: "Failed to send WhatsApp message" }, { status: 500 });
+      console.error("WhatsApp API Error:", JSON.stringify(result, null, 2));
+      return NextResponse.json({ 
+        error: "Failed to send WhatsApp message",
+        detail: result?.error?.message || "Unknown error"
+      }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
