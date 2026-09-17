@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         type: "template",
         template: {
           name: "battery_otp",
-          language: { code: "en_US" },
+          language: { code: "en" },
           components: [
             {
               type: "body",
