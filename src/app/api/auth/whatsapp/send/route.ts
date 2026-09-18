@@ -27,20 +27,22 @@ export async function POST(request: Request) {
 
     if (dbError) {
       console.error("Database error storing OTP:", dbError);
-      return NextResponse.json({ error: "Failed to generate OTP" }, { status: 500 });
+      return NextResponse.json({ error: "Failed to generate OTP", step: "database", detail: dbError.message }, { status: 500 });
     }
 
     const token = process.env.WHATSAPP_ACCESS_TOKEN;
     const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
     if (!token || !phoneId) {
+      console.log(`[WhatsApp] Missing env vars - TOKEN: ${!!token}, PHONE_ID: ${!!phoneId}`);
       // DEVELOPMENT MODE: Simulated WhatsApp Delivery
-      console.log(`\n=========================================`);
-      console.log(`📲 SIMULATED WHATSAPP MESSAGE TO ${phone}`);
-      console.log(`Your BatteryBooking OTP is: ${code}`);
-      console.log(`=========================================\n`);
+      console.log(`📲 SIMULATED WHATSAPP MESSAGE TO ${phone} | OTP: ${code}`);
       return NextResponse.json({ success: true, simulated: true });
     }
+
+    // Format phone: ensure country code, no + sign
+    const formattedPhone = phone.replace(/[\s\-\+]/g, "");
+    const recipient = formattedPhone.startsWith("91") ? formattedPhone : `91${formattedPhone}`;
 
     // PRODUCTION: Send OTP via WhatsApp authentication template
     const response = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        to: phone.replace("+", ""),
+        to: recipient,
         type: "template",
         template: {
           name: "battery_otp",
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
       console.error("WhatsApp API Error:", JSON.stringify(result, null, 2));
       return NextResponse.json({ 
         error: "Failed to send WhatsApp message",
+        step: "whatsapp_api",
         detail: result?.error?.message || "Unknown error"
       }, { status: 500 });
     }
@@ -84,6 +87,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error in WhatsApp send:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ 
+      error: "Internal server error", 
+      step: "exception",
+      detail: (error as Error).message 
+    }, { status: 500 });
   }
 }
