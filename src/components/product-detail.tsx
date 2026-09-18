@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Icon, Eyebrow, Breadcrumb, ProductCard } from "@/components/ui";
 import { ProductGallery } from "@/components/product/gallery";
 import { BuyBox, PincodeCheck } from "@/components/product/buy-box";
-import { ProductReviews } from "@/components/product/reviews";
 import { getRelatedProducts, type ProductDetailData } from "@/lib/catalog/detail";
 import { getSessionUser } from "@/lib/auth/session";
 import { getWishlistSlugs } from "@/lib/account/queries";
@@ -129,20 +128,7 @@ export async function ProductDetail({ product }: { product: ProductDetailData })
       </div>
     </section>
 
-    <section className="content-section reviews-section">
-      <Eyebrow>WHAT OWNERS SAY</Eyebrow>
-      <h2>Reviews</h2>
-      <ProductReviews
-        slug={product.slug}
-        reviews={product.reviews}
-        average={product.ratingAverage}
-        count={product.ratingCount}
-        breakdown={product.ratingBreakdown}
-        canReview={product.canReview}
-        hasReviewed={product.hasReviewed}
-        signedIn={Boolean(user)}
-      />
-    </section>
+
 
     {related.length > 0 && (
       <section className="content-section related-section">

@@ -82,7 +82,7 @@ export async function HomePage() {
 
     <section className="content-section guide-section" data-reveal><div className="guide-heading"><Eyebrow>BATTERY NOTES</Eyebrow><h2>Power, explained simply.</h2><p>Practical guides to buying, maintaining and getting more from your battery.</p><Link className="text-link" href="/blog">Read all guides <Icon name="arrow" size={16}/></Link></div><div className="guide-cards"><article><img className="guide-card-img" src="/images/battery-collection.jpg" alt="Different types of batteries for cars, inverters, two-wheelers and solar" loading="lazy"/><span>CAR CARE</span><h3>Five signs your car battery needs replacing</h3><Link href="/blog/car-battery-care">Read guide <Icon name="arrow" size={15}/></Link></article><article><img className="guide-card-img" src="/images/inverter-lifestyle.jpg" alt="Happy family at home with inverter battery backup" loading="lazy"/><span>HOME BACKUP</span><h3>How to choose the right inverter battery capacity</h3><Link href="/blog/inverter-battery-guide">Read guide <Icon name="arrow" size={15}/></Link></article></div></section>
 
-    <a href="https://wa.me/918061004100" className="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={26}/><span>WhatsApp us</span></a>
+    <a href="https://wa.me/919113087422" className="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><Icon name="whatsapp" size={26}/><span>WhatsApp us</span></a>
   </main>;
 }
 

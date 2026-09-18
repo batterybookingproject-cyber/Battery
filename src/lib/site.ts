@@ -4,9 +4,9 @@ export const siteName = "BatteryBooking";
 
 /** SEO & schema constants — keep in sync with the real business. */
 export const siteTagline = "Bengaluru's #1 Doorstep Battery Service";
-export const businessPhone = "+91-80-XXXX-XXXX";       // Update with real number
-export const businessEmail = "support@batterybooking.in";
-export const businessWhatsApp = "+919876543210";         // Update with real number
+export const businessPhone = "+91-9113-087-422";
+export const businessEmail = "batterybookingproject@gmail.com";
+export const businessWhatsApp = "+919113087422";
 
 export const geo = {
   city: "Bengaluru",

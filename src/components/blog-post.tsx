@@ -53,7 +53,7 @@ export function BlogPost({ post }: { post: BlogPostData }) {
               <Link className="button button-lime" href="/battery-finder">
                 Find your battery <Icon name="arrow" />
               </Link>
-              <a className="button button-dark" href="https://wa.me/918061004100" target="_blank" rel="noopener noreferrer">
+              <a className="button button-dark" href="https://wa.me/919113087422" target="_blank" rel="noopener noreferrer">
                 <Icon name="whatsapp" size={16} /> WhatsApp us
               </a>
             </div>

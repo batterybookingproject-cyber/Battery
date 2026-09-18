@@ -78,7 +78,6 @@ export function ProductForm({ product, options }: { product?: EditableProduct; o
             <input name="slug" defaultValue={product?.slug ?? ""} placeholder="amaron-hi-life-55b24r"/>
           </label>
         <label>Short description<input name="short_description" defaultValue={product?.short_description ?? ""} placeholder="45 Ah · B24 case · 380+ CCA"/></label>
-        <label>Description<textarea name="description" rows={4} defaultValue={product?.description ?? ""}/></label>
       </fieldset>
 
       <fieldset>

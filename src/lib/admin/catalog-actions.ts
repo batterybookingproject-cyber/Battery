@@ -150,6 +150,7 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
   // for inverter, solar and generator products.
   const defaultSpecs = [
     { product_id: created.id, spec_key: "Capacity", spec_value: "-", spec_unit: "Ah", display_order: 10, is_filterable: true },
+    { product_id: created.id, spec_key: "CCA", spec_value: "-", spec_unit: null, display_order: 15, is_filterable: false },
     { product_id: created.id, spec_key: "Voltage", spec_value: "12", spec_unit: "V", display_order: 20, is_filterable: true },
     ...(!isNoFitmentCategory
       ? [{ product_id: created.id, spec_key: "Case", spec_value: "-", display_order: 30, is_filterable: true }]
@@ -276,8 +277,8 @@ export async function saveSpecification(_prev: CatalogState, formData: FormData)
 
   const supabase = await createClient();
 
-  // Auto-assign display order: Voltage → 1, Capacity → 2, Fitment Group → 3, others → 99.
-  const SPEC_ORDER: Record<string, number> = { voltage: 1, capacity: 2, "fitment group": 3 };
+  // Auto-assign display order: Voltage → 1, Capacity → 2, CCA → 3, Fitment Group → 4, others → 99.
+  const SPEC_ORDER: Record<string, number> = { voltage: 1, capacity: 2, cca: 3, "fitment group": 4 };
   // Normalize legacy "Case" key to "Fitment Group".
   const normalizedKey = key.toLowerCase() === "case" ? "Fitment Group" : key;
   const displayOrder = SPEC_ORDER[normalizedKey.toLowerCase()] ?? 99;

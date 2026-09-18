@@ -54,7 +54,7 @@ function layout(heading: string, body: string, cta?: { label: string; href: stri
           ${cta ? `<p style="margin:26px 0 0"><a href="${cta.href}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">${cta.label}</a></p>` : ""}
         </td></tr>
         <tr><td style="padding:18px 28px;border-top:1px solid #eceff3;color:${MUTED};font-size:12px">
-          BatteryBooking · Bengaluru · <a href="tel:08061004100" style="color:${MUTED}">080 6100 4100</a>
+          BatteryBooking · Bengaluru · <a href="tel:+919113087422" style="color:${MUTED}">+91 91130 87422</a>
         </td></tr>
       </table>
     </td></tr>

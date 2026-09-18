@@ -237,7 +237,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           <div className="model-picker">
             {make.models.filter(item => `${item.name} ${item.fuel}`.toLowerCase().includes(term)).map(item => <button key={modelKeyOf(item)} onClick={() => chooseModel(item)}>
               <div><b>{item.name}</b><small>{item.fuel} · {item.years}</small></div>
-              <em>{item.group.map(g => groupSpec[g]?.split(" · ")[0] ?? g).join(", ")}</em>
+              <em>{item.group.join(", ")}</em>
               <Icon name="chevron" size={17}/>
             </button>)}
           </div>
@@ -257,7 +257,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
             <span><Icon name="check" size={17}/></span>
             <div>
               <b>{make.name} {model.name} · {model.fuel}</b>
-              <small>{model.years} · needs {model.group.map(g => groupSpec[g] ?? `a ${g} battery`).join(" or ")}</small>
+              <small>{model.years} · needs a {model.group.join(" or ")} battery</small>
             </div>
             <button className="reset-link" onClick={() => chooseMake(make.name)}>Change {config.modelStep.toLowerCase()}</button>
           </div>
@@ -278,7 +278,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
               <div className="fitment-copy">
                 <small>{battery.brand}</small>
                 <h3>{battery.name}</h3>
-                {groupSpec[battery.group] && <p>{groupSpec[battery.group]}</p>}
+                {battery.capacity && <p>{battery.capacity}</p>}
                 <div className="fitment-facts">
                   <span><Icon name="check" size={12}/> Confirmed fit</span>
                   <span><Icon name="shield" size={12}/> {battery.warranty} warranty</span>
