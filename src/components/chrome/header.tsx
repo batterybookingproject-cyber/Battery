@@ -219,7 +219,6 @@ function MiniCart({ cart, onClose }: { cart: CartSummary; onClose: () => void })
           <div className="drawer-foot">
             <div><span>Subtotal</span><b>{cart.total}</b></div>
             <Link className="button button-dark wide" href="/cart" onClick={onClose}>View cart <Icon name="arrow"/></Link>
-            <Link className="button button-light wide" href="/checkout" onClick={onClose}>Checkout</Link>
           </div>
         </>}
       </aside>
