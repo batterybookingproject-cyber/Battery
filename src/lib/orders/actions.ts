@@ -285,10 +285,18 @@ export async function confirmPayment(input: {
 
   await clearCartFor(orderId);
   await incrementCouponUsage(orderId);
-  // Email failures never block the confirmation; send.ts records and logs them.
-  await sendOrderConfirmation(orderId);
-  await whatsappOrderConfirmed(orderId);
-  await whatsappRequestLocation(orderId);
+
+  // ── Notifications are sent ONLY by the Razorpay webhook ──────────────
+  // The webhook fires for every successful payment and is the sole sender.
+  // Sending from both here AND the webhook caused a race condition: both
+  // paths hit claimNotification near-simultaneously, and the DB insert
+  // dedup couldn't reliably block the loser — resulting in duplicate
+  // "Order Confirmed" WhatsApp messages (the location-request template
+  // was also rendered as a confirmation by Meta).
+  //
+  // If the webhook hasn't arrived yet, it will send shortly. If it already
+  // arrived, notifications are already sent. Either way, this path does
+  // NOT send notifications.
 
   revalidatePath("/cart");
   revalidatePath("/account/orders");
@@ -387,8 +395,9 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
   await clearCartFor(order.id);
   await incrementCouponUsage(order.id);
   await sendOrderConfirmation(order.id);
+  // whatsappOrderConfirmed now atomically sends BOTH confirmation +
+  // location templates with a single dedup key.
   await whatsappOrderConfirmed(order.id);
-  await whatsappRequestLocation(order.id);
   revalidatePath("/cart");
   redirect(`/checkout/success/${order.order_number}`);
 }

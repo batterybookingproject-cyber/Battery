@@ -7,10 +7,15 @@ import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
  *
  * Returns the booked installation slots for a given date.
  * Slots run from 10:00 to 20:00 (10 AM – 8 PM), one-hour each.
+ * Each slot supports up to 2 concurrent bookings (2 delivery partners).
  *
  * Response shape:
- * { slots: Array<{ hour: number; label: string; booked: boolean }> }
+ * { slots: Array<{ hour: number; label: string; booked: boolean; past: boolean }> }
  */
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const dateParam = searchParams.get("date");
@@ -50,7 +55,6 @@ export async function GET(request: Request) {
       slots: ALL_SLOTS.map((s) => ({
         ...s,
         booked: false,
-        // Block past slots for today
         past: isToday && s.hour <= currentHourIST,
       })),
     });
@@ -59,36 +63,53 @@ export async function GET(request: Request) {
   try {
     const admin = createServiceRoleClient();
 
-    // Query orders that have an installation slot booked for this date
-    // and are NOT cancelled or failed
-    const { data: bookedOrders } = await admin
+    // Each slot can handle up to 2 concurrent bookings (2 delivery partners).
+    const SLOT_CAPACITY = 2;
+
+    // Query ALL orders that have an installation slot booked.
+    // Filter out cancelled/failed in code rather than trusting .not('in')
+    // which has inconsistent syntax across supabase-js versions.
+    const { data: bookedOrders, error: queryError } = await admin
       .from("orders")
-      .select("installation_slot")
-      .not("status", "in", '("cancelled","failed")')
+      .select("installation_slot, status")
       .not("installation_slot", "is", null);
 
-    // Parse booked slots for the requested date
-    const bookedHours = new Set<number>();
+    if (queryError) {
+      console.error("[slots] query error:", queryError);
+    }
+
+    // Count bookings per hour for the requested date
+    const bookingCounts = new Map<number, number>();
     if (bookedOrders) {
       for (const order of bookedOrders) {
-        const slot = order.installation_slot as {
-          date?: string;
-          hour?: number;
-        } | null;
-        if (slot && slot.date === date && typeof slot.hour === "number") {
-          bookedHours.add(slot.hour);
+        // Skip cancelled/failed orders
+        const status = String((order as Record<string, unknown>).status ?? "");
+        if (status === "cancelled" || status === "failed") continue;
+
+        // installation_slot is stored as JSON: { date: "YYYY-MM-DD", hour: N }
+        const slot = order.installation_slot as Record<string, unknown> | null;
+        if (!slot) continue;
+
+        const slotDate = String(slot.date ?? "");
+        const slotHour = Number(slot.hour);
+
+        if (slotDate === date && !isNaN(slotHour)) {
+          bookingCounts.set(slotHour, (bookingCounts.get(slotHour) ?? 0) + 1);
         }
       }
     }
 
+    console.log(`[slots] date=${date}, bookingCounts=`, Object.fromEntries(bookingCounts));
+
     return NextResponse.json({
       slots: ALL_SLOTS.map((s) => ({
         ...s,
-        booked: bookedHours.has(s.hour),
+        booked: (bookingCounts.get(s.hour) ?? 0) >= SLOT_CAPACITY,
         past: isToday && s.hour <= currentHourIST,
       })),
     });
-  } catch {
+  } catch (err) {
+    console.error("[slots] unexpected error:", err);
     // On any DB error, return all available (graceful degradation)
     return NextResponse.json({
       slots: ALL_SLOTS.map((s) => ({

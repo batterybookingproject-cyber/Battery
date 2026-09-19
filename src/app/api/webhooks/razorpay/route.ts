@@ -4,7 +4,10 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { verifyWebhookSignature, isWebhookConfigured, toPaymentMethod } from "@/lib/payments/razorpay";
 import { sendOrderConfirmation, sendPaymentFailed } from "@/lib/email/send";
-import { whatsappOrderConfirmed, whatsappPaymentFailed } from "@/lib/whatsapp/notifications";
+import { whatsappPaymentFailed } from "@/lib/whatsapp/notifications";
+import { sendTemplate } from "@/lib/whatsapp/client";
+import type { TemplateComponent } from "@/lib/whatsapp/client";
+import { siteName } from "@/lib/site";
 import { logSecurityEvent } from "@/lib/security/log";
 
 /**
@@ -37,15 +40,96 @@ type RazorpayWebhook = {
   };
 };
 
+// ─── Helpers for WhatsApp templates ─────────────────────────────────────────
+
+function formatCurrency(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function formatSlot(slot: { date: string; hour: number } | null | undefined): string {
+  if (!slot) return "TBD";
+  const d = new Date(slot.date);
+  const dateStr = d.toLocaleDateString("en-IN", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+  });
+  const h = slot.hour % 12 || 12;
+  const ampm = slot.hour < 12 ? "AM" : "PM";
+  const endHour = (slot.hour + 1) % 12 || 12;
+  const endAmpm = (slot.hour + 1) < 12 ? "AM" : "PM";
+  return `${dateStr}, ${h}:00 ${ampm} – ${endHour}:00 ${endAmpm}`;
+}
+
+/**
+ * Send exactly 1 confirmation + 1 location template directly.
+ * No wrapper functions, no claimNotification — the webhook's own
+ * event_id dedup is the only guard needed.
+ */
+async function sendWhatsAppConfirmationAndLocation(orderId: string): Promise<void> {
+  const admin = createServiceRoleClient();
+  const { data } = await admin
+    .from("orders")
+    .select(`
+      id, order_number, phone, grand_total, installation_slot,
+      shipping_address, order_items ( title, quantity )
+    `)
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!data || !data.phone) return;
+
+  const addr = (data.shipping_address ?? {}) as Record<string, string>;
+  const customerName = addr.name || "Customer";
+  const phone = data.phone;
+  const slotStr = formatSlot(data.installation_slot as { date: string; hour: number } | null);
+  const items = (data.order_items ?? [])
+    .map((i: { title: string; quantity: number }) => `${i.title} × ${i.quantity}`)
+    .join(", ");
+  const total = formatCurrency(Number(data.grand_total));
+
+  // ── Message 1: order_confirmed template ───────────────────────────
+  console.log(`[webhook] sending order_confirmed to ${phone} for ${data.order_number}`);
+  const confirmComponents: TemplateComponent[] = [
+    {
+      type: "body",
+      parameters: [
+        { type: "text", text: customerName },
+        { type: "text", text: siteName },
+        { type: "text", text: data.order_number },
+        { type: "text", text: total },
+        { type: "text", text: items },
+        { type: "text", text: slotStr },
+      ],
+    },
+  ];
+  await sendTemplate(phone, "order_confirmed", "en", confirmComponents);
+
+  // ── Wait 2 seconds ────────────────────────────────────────────────
+  await new Promise(r => setTimeout(r, 2000));
+
+  // ── Message 2: share_location template ────────────────────────────
+  console.log(`[webhook] sending share_location to ${phone} for ${data.order_number}`);
+  const locationComponents: TemplateComponent[] = [
+    {
+      type: "body",
+      parameters: [
+        { type: "text", text: customerName },
+        { type: "text", text: slotStr },
+      ],
+    },
+  ];
+  await sendTemplate(phone, "share_location", "en", locationComponents);
+
+  console.log(`[webhook] both WhatsApp messages sent for ${data.order_number}`);
+}
+
+// ─── Webhook handler ────────────────────────────────────────────────────────
+
 export async function POST(request: NextRequest) {
   try {
     if (!isSupabaseConfigured || !hasServiceRole || !isWebhookConfigured) {
-      // Nothing to record against yet. 200 so Razorpay stops retrying.
       return NextResponse.json({ ok: true, skipped: "not configured" });
     }
 
-    // The signature covers the raw bytes, so read the body as text before
-    // parsing it — re-serialising JSON would change the payload.
     const rawBody = await request.text();
     const signature = request.headers.get("x-razorpay-signature");
 
@@ -67,10 +151,10 @@ export async function POST(request: NextRequest) {
     const admin = createServiceRoleClient();
     const payment = event.payload?.payment?.entity;
 
-    // Razorpay's own event id, used to make replays a no-op.
     const eventId = request.headers.get("x-razorpay-event-id") ?? payment?.id ?? "";
     if (!eventId) return NextResponse.json({ error: "missing event id" }, { status: 400 });
 
+    // ── Dedup: if we've already processed this exact event, skip ────
     const { error: seenError } = await admin.from("webhook_events").insert({
       provider: "razorpay",
       event_id: eventId,
@@ -78,15 +162,13 @@ export async function POST(request: NextRequest) {
       payload: event as unknown as Json,
     });
 
-    // Unique violation means we already handled this event.
     if (seenError && seenError.code === "23505") {
+      console.log(`[webhook] duplicate event ${eventId}, skipping`);
       return NextResponse.json({ ok: true, duplicate: true });
     }
 
     if (!payment) return NextResponse.json({ ok: true, ignored: event.event });
 
-    // Match the payment back to our order via the Razorpay order id we stored
-    // when checkout began.
     const { data: paymentRow } = await admin
       .from("payments")
       .select("id, order_id, amount")
@@ -99,9 +181,8 @@ export async function POST(request: NextRequest) {
 
     if (event.event === "payment.captured" || event.event === "order.paid") {
       const { data: order } = await admin
-        .from("orders").select("grand_total").eq("id", orderId).maybeSingle();
+        .from("orders").select("grand_total, payment_status").eq("id", orderId).maybeSingle();
 
-      // Refuse to confirm if the captured amount is not what we asked for.
       if (order && payment.amount !== Math.round(order.grand_total * 100)) {
         await admin.rpc("fail_order_payment", {
           p_order_id: orderId,
@@ -127,17 +208,26 @@ export async function POST(request: NextRequest) {
         p_amount: order?.grand_total ?? payment.amount / 100,
       });
 
-      // Non-critical notifications — don't let them crash the webhook
-      try { await sendOrderConfirmation(orderId); } catch (e) { console.error("[webhook] email failed:", e); }
-      try { await whatsappOrderConfirmed(orderId); } catch (e) { console.error("[webhook] whatsapp failed:", e); }
+      // ── Notifications: ONLY on payment.captured ──────────────────
+      // Razorpay fires both payment.captured and order.paid.
+      // We send notifications ONLY for payment.captured.
+      if (event.event === "payment.captured") {
+        console.log(`[webhook] payment.captured for order ${orderId} — sending notifications`);
 
-      // Increment coupon usage if this order used a coupon.
-      const { data: confirmedOrder } = await admin
-        .from("orders").select("coupon_code").eq("id", orderId).maybeSingle();
-      if (confirmedOrder?.coupon_code) {
-        const { data: cpn } = await admin
-          .from("coupons").select("id, times_used").ilike("code", confirmedOrder.coupon_code).maybeSingle();
-        if (cpn) await admin.from("coupons").update({ times_used: cpn.times_used + 1 }).eq("id", cpn.id);
+        // Email
+        try { await sendOrderConfirmation(orderId); } catch (e) { console.error("[webhook] email failed:", e); }
+
+        // WhatsApp: 1 confirmation + 1 location (direct template calls)
+        try { await sendWhatsAppConfirmationAndLocation(orderId); } catch (e) { console.error("[webhook] whatsapp failed:", e); }
+
+        // Coupon usage
+        const { data: confirmedOrder } = await admin
+          .from("orders").select("coupon_code").eq("id", orderId).maybeSingle();
+        if (confirmedOrder?.coupon_code) {
+          const { data: cpn } = await admin
+            .from("coupons").select("id, times_used").ilike("code", confirmedOrder.coupon_code).maybeSingle();
+          if (cpn) await admin.from("coupons").update({ times_used: cpn.times_used + 1 }).eq("id", cpn.id);
+        }
       }
 
       return NextResponse.json({ ok: true, confirmed: true });
@@ -161,7 +251,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, ignored: event.event });
   } catch (err) {
-    // Return 500 so Razorpay retries — do NOT swallow payment webhooks.
     console.error("[razorpay webhook] Unhandled error:", err);
     return NextResponse.json({ error: "internal error" }, { status: 500 });
   }

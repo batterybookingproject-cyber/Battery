@@ -116,12 +116,35 @@ export async function saveProduct(_prev: CatalogState, formData: FormData): Prom
     const { error } = await supabase.from("products").update(row).eq("id", id);
     if (error) return { error: describe(error.message) };
 
+    // Sync the selling price to all variants of this product so the
+    // storefront and cart always reflect the latest catalogue price.
+    await supabase
+      .from("product_variants")
+      .update({ price: row.price })
+      .eq("product_id", id);
+
+    // Also update any existing cart items that still hold the old price,
+    // so the cart sidebar and cart page show the correct amount immediately.
+    const { data: variantIds } = await supabase
+      .from("product_variants")
+      .select("id")
+      .eq("product_id", id);
+    if (variantIds && variantIds.length > 0) {
+      const ids = variantIds.map(v => v.id);
+      await supabase
+        .from("cart_items")
+        .update({ unit_price: row.price })
+        .in("variant_id", ids);
+    }
+
     await recordAudit({
       actorId: who.id, action: "product.updated", entityType: "product", entityId: id,
       oldValue: before as unknown as Json, newValue: row as unknown as Json,
     });
     revalidatePath("/admin/products");
     revalidatePath(`/products/${row.slug}`);
+    revalidatePath("/cart");
+    revalidatePath("/checkout");
     redirect("/admin/products");
   }
 

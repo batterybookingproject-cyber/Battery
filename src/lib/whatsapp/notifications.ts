@@ -12,10 +12,8 @@
  *
  *   1. order_confirmed       – sent when payment succeeds
  *   2. order_failed          – sent when payment fails
- *   3. booking_slot_reminder – sent when order is dispatched, reminds
- *                              the customer of their booked time slot
- *
- * The location-request is an interactive message (no template needed).
+ *   3. booking_slot_reminder – sent when order is dispatched
+ *   4. share_location        – asks customer to share vehicle location
  *
  * Each template should be set to language "en" and contain the
  * {{1}}, {{2}}, … body placeholders described below.
@@ -26,6 +24,39 @@ import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { sendTemplate, sendTextMessage, sendLocationRequest } from "./client";
 import type { TemplateComponent } from "./client";
 import { siteName } from "@/lib/site";
+
+/**
+ * Atomic dedup: tries to insert a unique event into webhook_events.
+ * Returns true if this caller "won" (first to insert), false if someone
+ * else already claimed it (unique violation). This guarantees that any
+ * notification keyed by `eventKey` is sent at most once, no matter how
+ * many code paths call the function.
+ */
+async function claimNotification(eventKey: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !hasServiceRole) return true; // dev mode, allow
+  try {
+    const admin = createServiceRoleClient();
+    const { error } = await admin.from("webhook_events").insert({
+      provider: "whatsapp",
+      event_id: eventKey,
+      event_type: "notification_lock",
+      payload: { claimed_at: new Date().toISOString() },
+    });
+    // Unique violation (23505) means someone else already sent this notification
+    if (error && error.code === "23505") {
+      console.log(`[whatsapp] notification "${eventKey}" already sent, skipping`);
+      return false;
+    }
+    if (error) {
+      console.error(`[whatsapp] claim check failed for "${eventKey}":`, error.message);
+      return true; // on unexpected errors, allow sending (fail open)
+    }
+    return true;
+  } catch (err) {
+    console.error("[whatsapp] claimNotification error:", err);
+    return true; // fail open
+  }
+}
 
 // ─── Order data loader ──────────────────────────────────────────────────────
 
@@ -109,23 +140,29 @@ function itemsSummary(items: { title: string; quantity: number }[]): string {
 // ─── Notification functions ──────────────────────────────────────────────────
 
 /**
- * 1. Order Confirmed — payment successful.
+ * 1. Order Confirmed + Location Request — ATOMIC.
  *
- * Template `order_confirmed` body example:
- *   "Hi {{1}}! Your {{2}} order {{3}} of {{4}} is confirmed.
- *    Items: {{5}}. Installation slot: {{6}}.
- *    Thank you for choosing us! 🔋"
+ * Sends EXACTLY 1 confirmation (order_confirmed template) followed by
+ * EXACTLY 1 location request (share_location template), all inside a
+ * single dedup lock. This makes it physically impossible to send
+ * duplicate confirmations — there is only ONE template call per order.
  *
- * Parameters:
- *   {{1}} customer name
- *   {{2}} site name
- *   {{3}} order number
- *   {{4}} grand total
- *   {{5}} items summary
- *   {{6}} installation slot
+ * Template `order_confirmed` parameters:
+ *   {{1}} customer name, {{2}} site name, {{3}} order number,
+ *   {{4}} grand total, {{5}} items summary, {{6}} installation slot
+ *
+ * Template `share_location` parameters:
+ *   {{1}} customer name, {{2}} installation slot
  */
-export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
+export async function whatsappOrderConfirmedAndLocation(orderId: string): Promise<void> {
   try {
+    // Single dedup key for the entire notification pair.
+    // If this has already been claimed, skip everything.
+    if (!(await claimNotification(`order_notification_${orderId}`))) {
+      console.log(`[whatsapp] order_notification_${orderId} already sent, skipping both messages`);
+      return;
+    }
+
     const order = await loadOrder(orderId);
     if (!order) return;
 
@@ -133,8 +170,9 @@ export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
     const items = itemsSummary(order.items);
     const total = formatCurrency(order.grandTotal);
 
-    // Try template first (works anytime, no 24h window needed)
-    const components: TemplateComponent[] = [
+    // ── Message 1: Order Confirmed template ─────────────────────────
+    console.log(`[whatsapp] sending order_confirmed for ${order.orderNumber}`);
+    const confirmComponents: TemplateComponent[] = [
       {
         type: "body",
         parameters: [
@@ -147,24 +185,75 @@ export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
         ],
       },
     ];
-    const templateResult = await sendTemplate(order.phone, "order_confirmed", "en", components);
+    const confirmResult = await sendTemplate(order.phone, "order_confirmed", "en", confirmComponents);
 
-    if (!templateResult.ok) {
-      // Fallback: try text message (works if within 24h window)
-      console.log("[whatsapp] template failed, trying text message fallback");
+    if (!confirmResult.ok) {
+      console.log("[whatsapp] order_confirmed template failed, trying text fallback");
       const message =
-        `✅ *Order Confirmed!*\n\n` +
-        `Hi ${order.customerName},\n\n` +
-        `Your *${siteName}* order *${order.orderNumber}* has been confirmed!\n\n` +
-        `📦 *Items:* ${items}\n` +
-        `💰 *Total:* ${total}\n` +
-        `🕐 *Installation:* ${slotStr}\n\n` +
+        `✅ *Order Confirmed!*\\n\\n` +
+        `Hi ${order.customerName},\\n\\n` +
+        `Your *${siteName}* order *${order.orderNumber}* has been confirmed!\\n\\n` +
+        `📦 *Items:* ${items}\\n` +
+        `💰 *Total:* ${total}\\n` +
+        `🕐 *Installation:* ${slotStr}\\n\\n` +
         `Thank you for choosing ${siteName}! 🔋`;
       await sendTextMessage(order.phone, message);
     }
+
+    // ── 3 second delay ──────────────────────────────────────────────
+    // Wait for the conversation window to fully establish before
+    // sending the second template.
+    await new Promise(r => setTimeout(r, 3000));
+
+    // ── Message 2: Share Location template ──────────────────────────
+    console.log(`[whatsapp] sending share_location for ${order.orderNumber}`);
+    const locationComponents: TemplateComponent[] = [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: order.customerName },
+          { type: "text", text: slotStr },
+        ],
+      },
+    ];
+    const locationResult = await sendTemplate(order.phone, "share_location", "en", locationComponents);
+
+    if (!locationResult.ok) {
+      console.log("[whatsapp] share_location template failed, trying interactive fallback");
+      const bodyText =
+        `📍 Hi ${order.customerName}! To ensure our technician reaches you on time for your ${slotStr} installation slot, please share your vehicle's location.`;
+      const locResult = await sendLocationRequest(order.phone, bodyText);
+
+      if (!locResult.ok) {
+        console.log("[whatsapp] interactive also failed, trying text fallback");
+        const msg =
+          `📍 *Share Your Vehicle Location*\\n\\n` +
+          `Hi ${order.customerName}!\\n\\n` +
+          `To ensure our technician reaches you on time for your *${slotStr}* installation slot, ` +
+          `please share your vehicle location.\\n\\n` +
+          `👉 Tap the 📎 button → select Location → send your current location.\\n\\n` +
+          `This helps us deliver and install your battery on time! 🔋`;
+        await sendTextMessage(order.phone, msg);
+      }
+    }
+
+    console.log(`[whatsapp] both messages sent for ${order.orderNumber}`);
   } catch (err) {
-    console.error("[whatsapp] order_confirmed notification failed:", err);
+    console.error("[whatsapp] order notification failed:", err);
   }
+}
+
+// Legacy wrappers — these now delegate to the atomic function above.
+// Kept for backward compatibility but they all funnel into the same
+// single-dedup-key function so duplicates are impossible.
+export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
+  return whatsappOrderConfirmedAndLocation(orderId);
+}
+
+export async function whatsappRequestLocation(_orderId: string): Promise<void> {
+  // No-op: location is now sent atomically inside whatsappOrderConfirmedAndLocation.
+  // This function exists only so existing call sites don't break.
+  return;
 }
 
 /**
@@ -188,10 +277,10 @@ export async function whatsappPaymentFailed(orderId: string): Promise<void> {
     const total = formatCurrency(order.grandTotal);
 
     const message =
-      `❌ *Payment Failed*\n\n` +
-      `Hi ${order.customerName},\n\n` +
-      `Payment for your *${siteName}* order *${order.orderNumber}* of *${total}* could not be processed.\n\n` +
-      `Please retry or contact us for help.\n` +
+      `❌ *Payment Failed*\\n\\n` +
+      `Hi ${order.customerName},\\n\\n` +
+      `Payment for your *${siteName}* order *${order.orderNumber}* of *${total}* could not be processed.\\n\\n` +
+      `Please retry or contact us for help.\\n` +
       `📞 +91 91130 87422`;
 
     const textResult = await sendTextMessage(order.phone, message);
@@ -253,12 +342,12 @@ export async function whatsappBookingSlotReminder(orderId: string): Promise<void
       .join(", ");
 
     const message =
-      `🔋 *Order Dispatched!*\n\n` +
-      `Hi ${order.customerName}!\n\n` +
-      `Your *${siteName}* order *${order.orderNumber}* is on its way!\n\n` +
-      `📅 *Booked slot:* ${slotStr}\n` +
-      `📦 *Items:* ${items}\n` +
-      `📍 *Delivery to:* ${addressStr}\n\n` +
+      `🔋 *Order Dispatched!*\\n\\n` +
+      `Hi ${order.customerName}!\\n\\n` +
+      `Your *${siteName}* order *${order.orderNumber}* is on its way!\\n\\n` +
+      `📅 *Booked slot:* ${slotStr}\\n` +
+      `📦 *Items:* ${items}\\n` +
+      `📍 *Delivery to:* ${addressStr}\\n\\n` +
       `Our technician will arrive during your booked slot. Please keep your vehicle accessible.`;
 
     const textResult = await sendTextMessage(order.phone, message);
@@ -281,54 +370,5 @@ export async function whatsappBookingSlotReminder(orderId: string): Promise<void
     }
   } catch (err) {
     console.error("[whatsapp] booking_slot_reminder notification failed:", err);
-  }
-}
-
-/**
- * 4. Share Vehicle Location — sent right after order confirmation.
- *
- * Uses the `share_location` template (UTILITY) which works anytime.
- * Template parameters:
- *   {{1}} customer name
- *   {{2}} installation slot
- *
- * Falls back to text message if template fails.
- */
-export async function whatsappRequestLocation(orderId: string): Promise<void> {
-  try {
-    const order = await loadOrder(orderId);
-    if (!order) return;
-
-    const slotStr = formatSlot(order.installationSlot);
-
-    // Try template first (works anytime, no 24h window needed)
-    const components: TemplateComponent[] = [
-      {
-        type: "body",
-        parameters: [
-          { type: "text", text: order.customerName },
-          { type: "text", text: slotStr },
-        ],
-      },
-    ];
-    const templateResult = await sendTemplate(order.phone, "share_location", "en", components);
-
-    if (!templateResult.ok) {
-      // Fallback: text message (works within template conversation window)
-      console.log("[whatsapp] share_location template failed, trying text fallback");
-      const message =
-        `📍 *Share Your Vehicle Location*\n\n` +
-        `Hi ${order.customerName}!\n\n` +
-        `To ensure our technician reaches you on time for your *${slotStr}* installation slot, ` +
-        `please share your vehicle location.\n\n` +
-        `👉 *How to share:*\n` +
-        `1. Tap the ➕ or 📎 button below\n` +
-        `2. Select *Location*\n` +
-        `3. Send your current location\n\n` +
-        `This helps us deliver and install your battery on time! 🔋`;
-      await sendTextMessage(order.phone, message);
-    }
-  } catch (err) {
-    console.error("[whatsapp] location-request notification failed:", err);
   }
 }

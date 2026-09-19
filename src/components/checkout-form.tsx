@@ -328,7 +328,6 @@ export function CheckoutForm({ codEnabled = true }: { codEnabled?: boolean }) {
         <label className="full">Delivery address<input name="line1" placeholder="Flat, street, locality" autoComplete="street-address" required/></label>
         <label>City<input name="city" defaultValue="Bengaluru" readOnly/></label>
         <label>Pincode<input name="pincode" placeholder="560001" inputMode="numeric" autoComplete="postal-code" required/></label>
-        <label className="full">GST number <small>(optional, for business purchases)</small><input name="gstNumber" placeholder="29ABCDE1234F1Z5"/></label>
       </div>
 
       <h2>Installation slot</h2>

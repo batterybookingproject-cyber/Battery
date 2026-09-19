@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Icon } from "@/components/ui";
 
 type Slot = {
@@ -10,60 +10,77 @@ type Slot = {
   past: boolean;
 };
 
+/** Returns a date string in IST (YYYY-MM-DD) offset by `offsetDays` from today. */
+function getISTDate(offsetDays: number) {
+  const now = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+  );
+  now.setDate(now.getDate() + offsetDays);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return { dateStr: `${y}-${m}-${d}`, dateObj: now };
+}
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const DAY_NAMES = [
+  "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+];
+
 /**
  * Installation time-slot picker.
  *
- * Displays 10 AM – 8 PM in one-hour blocks for the current day.
- * Booked and past slots are visually blocked and unselectable.
- * The selected slot hour is stored in a hidden input for the form.
+ * Displays 10 AM – 8 PM in one-hour blocks.
+ * Supports today and the next day via navigation arrows.
+ * Booked slots are completely hidden from the grid.
+ * Past slots (today only) are visually blocked and unselectable.
+ * The selected slot (date + hour) is stored in a hidden input for the form.
  */
 export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dayOffset, setDayOffset] = useState(0); // 0 = today, 1 = tomorrow
 
-  // Today in IST
-  const today = new Date(
-    new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
-  );
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  const dateStr = `${year}-${month}-${day}`;
+  const { dateStr, dateObj } = getISTDate(dayOffset);
+  const displayDate = `${DAY_NAMES[dateObj.getDay()]}, ${dateObj.getDate()} ${MONTH_NAMES[dateObj.getMonth()]}`;
 
-  const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
-  const dayNames = [
-    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
-  ];
-  const displayDate = `${dayNames[today.getDay()]}, ${today.getDate()} ${monthNames[today.getMonth()]}`;
+  const fetchSlots = useCallback(async (date: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/slots?date=${date}`);
+      if (!res.ok) throw new Error("Failed to load slots");
+      const data = await res.json();
+      setSlots(data.slots);
+    } catch {
+      setError("Could not load available slots. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function fetchSlots() {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(`/api/slots?date=${dateStr}`);
-        if (!res.ok) throw new Error("Failed to load slots");
-        const data = await res.json();
-        if (!cancelled) setSlots(data.slots);
-      } catch {
-        if (!cancelled) setError("Could not load available slots. Please try again.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    fetchSlots();
+    fetchSlots(dateStr).then(() => {
+      if (cancelled) return;
+    });
     return () => { cancelled = true; };
-  }, [dateStr]);
+  }, [dateStr, fetchSlots]);
 
-  const available = slots.filter((s) => !s.booked && !s.past);
+  // Clear selection when changing date
+  const goToDay = (offset: number) => {
+    setSelected(null);
+    setDayOffset(offset);
+  };
+
+  // Filter out booked slots — they should not appear at all
+  const visibleSlots = slots.filter((s) => !s.booked);
+  const available = visibleSlots.filter((s) => !s.past);
 
   return (
     <div className="slot-picker">
@@ -97,9 +114,33 @@ export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
             <circle cx="12" cy="16" r="2" />
           </svg>
         </div>
-        <div>
+        <div style={{ flex: 1 }}>
           <b>Select installation slot</b>
           <p>{displayDate}</p>
+        </div>
+        <div className="slot-date-nav">
+          <button
+            type="button"
+            className="slot-nav-btn"
+            disabled={dayOffset === 0}
+            onClick={() => goToDay(dayOffset - 1)}
+            aria-label="Previous day"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="slot-nav-btn"
+            disabled={dayOffset >= 1}
+            onClick={() => goToDay(dayOffset + 1)}
+            aria-label="Next day"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 6 15 12 9 18" />
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -121,16 +162,13 @@ export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
               <i className="slot-dot slot-dot-available" /> Available
             </span>
             <span className="slot-legend-item">
-              <i className="slot-dot slot-dot-booked" /> Booked
-            </span>
-            <span className="slot-legend-item">
               <i className="slot-dot slot-dot-selected" /> Selected
             </span>
           </div>
 
           <div className="slot-grid">
-            {slots.map((slot) => {
-              const disabled = slot.booked || slot.past;
+            {visibleSlots.map((slot) => {
+              const disabled = slot.past;
               const isSelected = selected === slot.hour;
 
               return (
@@ -140,20 +178,16 @@ export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
                   className={[
                     "slot-btn",
                     isSelected && "slot-selected",
-                    slot.booked && "slot-booked",
                     slot.past && "slot-past",
                   ]
                     .filter(Boolean)
                     .join(" ")}
                   disabled={disabled}
                   onClick={() => setSelected(isSelected ? null : slot.hour)}
-                  aria-label={`${slot.label}${slot.booked ? " – Booked" : slot.past ? " – Unavailable" : ""}`}
+                  aria-label={`${slot.label}${slot.past ? " – Unavailable" : ""}`}
                 >
                   <span className="slot-time">{slot.label}</span>
-                  {slot.booked && (
-                    <span className="slot-badge slot-badge-booked">Booked</span>
-                  )}
-                  {slot.past && !slot.booked && (
+                  {slot.past && (
                     <span className="slot-badge slot-badge-past">Passed</span>
                   )}
                   {isSelected && (
@@ -170,7 +204,12 @@ export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
 
           {available.length === 0 && !loading && (
             <p className="slot-none">
-              No slots available for today. Please try again tomorrow.
+              No slots available for {dayOffset === 0 ? "today" : "this day"}.{" "}
+              {dayOffset === 0 && (
+                <button type="button" className="slot-try-tomorrow" onClick={() => goToDay(1)}>
+                  Try tomorrow →
+                </button>
+              )}
             </p>
           )}
 
@@ -181,6 +220,7 @@ export function SlotPicker({ name = "installationSlot" }: { name?: string }) {
                 Installation scheduled:{" "}
                 <b>
                   {slots.find((s) => s.hour === selected)?.label}
+                  {dayOffset > 0 && ` (${displayDate})`}
                 </b>
               </span>
             </div>
