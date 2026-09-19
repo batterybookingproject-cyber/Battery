@@ -285,11 +285,14 @@ export async function whatsappBookingSlotReminder(orderId: string): Promise<void
 }
 
 /**
- * 4. Share Vehicle Location — sent right after the slot reminder.
+ * 4. Share Vehicle Location — sent right after order confirmation.
  *
- * Uses WhatsApp's interactive location-request message type so the
- * customer gets a native "Share Location" button in the chat, making
- * it one tap to send their vehicle's exact GPS pin.
+ * Uses the `share_location` template (UTILITY) which works anytime.
+ * Template parameters:
+ *   {{1}} customer name
+ *   {{2}} installation slot
+ *
+ * Falls back to text message if template fails.
  */
 export async function whatsappRequestLocation(orderId: string): Promise<void> {
   try {
@@ -298,16 +301,33 @@ export async function whatsappRequestLocation(orderId: string): Promise<void> {
 
     const slotStr = formatSlot(order.installationSlot);
 
-    const body =
-      `Hi ${order.customerName}! 🔋\n\n` +
-      `Your ${siteName} order *${order.orderNumber}* is on its way!\n` +
-      `⏰ Your booked slot: *${slotStr}*\n\n` +
-      `Our technician is heading out. Please share your vehicle's ` +
-      `current location so we can reach you quickly and complete the ` +
-      `battery installation on time.\n\n` +
-      `👇 Tap the button below to share your location.`;
+    // Try template first (works anytime, no 24h window needed)
+    const components: TemplateComponent[] = [
+      {
+        type: "body",
+        parameters: [
+          { type: "text", text: order.customerName },
+          { type: "text", text: slotStr },
+        ],
+      },
+    ];
+    const templateResult = await sendTemplate(order.phone, "share_location", "en", components);
 
-    await sendLocationRequest(order.phone, body);
+    if (!templateResult.ok) {
+      // Fallback: text message (works within template conversation window)
+      console.log("[whatsapp] share_location template failed, trying text fallback");
+      const message =
+        `📍 *Share Your Vehicle Location*\n\n` +
+        `Hi ${order.customerName}!\n\n` +
+        `To ensure our technician reaches you on time for your *${slotStr}* installation slot, ` +
+        `please share your vehicle location.\n\n` +
+        `👉 *How to share:*\n` +
+        `1. Tap the ➕ or 📎 button below\n` +
+        `2. Select *Location*\n` +
+        `3. Send your current location\n\n` +
+        `This helps us deliver and install your battery on time! 🔋`;
+      await sendTextMessage(order.phone, message);
+    }
   } catch (err) {
     console.error("[whatsapp] location-request notification failed:", err);
   }
