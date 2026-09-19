@@ -23,7 +23,7 @@
 
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
-import { sendTemplate, sendLocationRequest } from "./client";
+import { sendTemplate, sendTextMessage, sendLocationRequest } from "./client";
 import type { TemplateComponent } from "./client";
 import { siteName } from "@/lib/site";
 
@@ -129,6 +129,11 @@ export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
     const order = await loadOrder(orderId);
     if (!order) return;
 
+    const slotStr = formatSlot(order.installationSlot);
+    const items = itemsSummary(order.items);
+    const total = formatCurrency(order.grandTotal);
+
+    // Try template first (works anytime, no 24h window needed)
     const components: TemplateComponent[] = [
       {
         type: "body",
@@ -136,14 +141,27 @@ export async function whatsappOrderConfirmed(orderId: string): Promise<void> {
           { type: "text", text: order.customerName },
           { type: "text", text: siteName },
           { type: "text", text: order.orderNumber },
-          { type: "text", text: formatCurrency(order.grandTotal) },
-          { type: "text", text: itemsSummary(order.items) },
-          { type: "text", text: formatSlot(order.installationSlot) },
+          { type: "text", text: total },
+          { type: "text", text: items },
+          { type: "text", text: slotStr },
         ],
       },
     ];
+    const templateResult = await sendTemplate(order.phone, "order_confirmed", "en", components);
 
-    await sendTemplate(order.phone, "order_confirmed", "en", components);
+    if (!templateResult.ok) {
+      // Fallback: try text message (works if within 24h window)
+      console.log("[whatsapp] template failed, trying text message fallback");
+      const message =
+        `✅ *Order Confirmed!*\n\n` +
+        `Hi ${order.customerName},\n\n` +
+        `Your *${siteName}* order *${order.orderNumber}* has been confirmed!\n\n` +
+        `📦 *Items:* ${items}\n` +
+        `💰 *Total:* ${total}\n` +
+        `🕐 *Installation:* ${slotStr}\n\n` +
+        `Thank you for choosing ${siteName}! 🔋`;
+      await sendTextMessage(order.phone, message);
+    }
   } catch (err) {
     console.error("[whatsapp] order_confirmed notification failed:", err);
   }
@@ -167,19 +185,31 @@ export async function whatsappPaymentFailed(orderId: string): Promise<void> {
     const order = await loadOrder(orderId);
     if (!order) return;
 
-    const components: TemplateComponent[] = [
-      {
-        type: "body",
-        parameters: [
-          { type: "text", text: order.customerName },
-          { type: "text", text: siteName },
-          { type: "text", text: order.orderNumber },
-          { type: "text", text: formatCurrency(order.grandTotal) },
-        ],
-      },
-    ];
+    const total = formatCurrency(order.grandTotal);
 
-    await sendTemplate(order.phone, "order_failed", "en", components);
+    const message =
+      `❌ *Payment Failed*\n\n` +
+      `Hi ${order.customerName},\n\n` +
+      `Payment for your *${siteName}* order *${order.orderNumber}* of *${total}* could not be processed.\n\n` +
+      `Please retry or contact us for help.\n` +
+      `📞 +91 91130 87422`;
+
+    const textResult = await sendTextMessage(order.phone, message);
+    
+    if (!textResult.ok) {
+      const components: TemplateComponent[] = [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: order.customerName },
+            { type: "text", text: siteName },
+            { type: "text", text: order.orderNumber },
+            { type: "text", text: total },
+          ],
+        },
+      ];
+      await sendTemplate(order.phone, "order_failed", "en", components);
+    }
   } catch (err) {
     console.error("[whatsapp] order_failed notification failed:", err);
   }
@@ -216,25 +246,39 @@ export async function whatsappBookingSlotReminder(orderId: string): Promise<void
     const order = await loadOrder(orderId);
     if (!order) return;
 
+    const slotStr = formatSlot(order.installationSlot);
+    const items = itemsSummary(order.items);
     const addressStr = [order.address.line1, order.address.city, order.address.pincode]
       .filter(Boolean)
       .join(", ");
 
-    const components: TemplateComponent[] = [
-      {
-        type: "body",
-        parameters: [
-          { type: "text", text: order.customerName },
-          { type: "text", text: siteName },
-          { type: "text", text: order.orderNumber },
-          { type: "text", text: formatSlot(order.installationSlot) },
-          { type: "text", text: itemsSummary(order.items) },
-          { type: "text", text: addressStr || "your registered address" },
-        ],
-      },
-    ];
+    const message =
+      `🔋 *Order Dispatched!*\n\n` +
+      `Hi ${order.customerName}!\n\n` +
+      `Your *${siteName}* order *${order.orderNumber}* is on its way!\n\n` +
+      `📅 *Booked slot:* ${slotStr}\n` +
+      `📦 *Items:* ${items}\n` +
+      `📍 *Delivery to:* ${addressStr}\n\n` +
+      `Our technician will arrive during your booked slot. Please keep your vehicle accessible.`;
 
-    await sendTemplate(order.phone, "booking_slot_reminder", "en", components);
+    const textResult = await sendTextMessage(order.phone, message);
+    
+    if (!textResult.ok) {
+      const components: TemplateComponent[] = [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: order.customerName },
+            { type: "text", text: siteName },
+            { type: "text", text: order.orderNumber },
+            { type: "text", text: slotStr },
+            { type: "text", text: items },
+            { type: "text", text: addressStr || "your registered address" },
+          ],
+        },
+      ];
+      await sendTemplate(order.phone, "booking_slot_reminder", "en", components);
+    }
   } catch (err) {
     console.error("[whatsapp] booking_slot_reminder notification failed:", err);
   }

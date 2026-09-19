@@ -129,7 +129,7 @@ function AccountDashboard({ phone }: { phone: string }) {
             {orders.map(order => {
               const thumb = primaryImage(order.order_items);
               return (
-                <div className="account-order" key={order.id}>
+                <Link className="account-order" key={order.id} href={`/account/orders/${order.order_number}`}>
                   <div className={thumb ? "order-thumb has-photo" : "order-thumb"}>
                     {thumb
                       ? <img className="product-photo" src={thumb} alt={order.order_items[0]?.title ?? "Order"} loading="lazy"/>
@@ -145,7 +145,7 @@ function AccountDashboard({ phone }: { phone: string }) {
                     <span className={order.status === "delivered" ? "status-success" : ""}>{order.status}</span>
                   </div>
                   <Icon name="chevron" size={16}/>
-                </div>
+                </Link>
               );
             })}
           </div>

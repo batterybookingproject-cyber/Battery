@@ -230,6 +230,18 @@ export function CheckoutForm({ codEnabled = true }: { codEnabled?: boolean }) {
   const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const opened = useRef<string | null>(null);
 
+  // Restore verified phone from sessionStorage (set by account page login)
+  useEffect(() => {
+    const stored = sessionStorage.getItem("bb_verified_phone");
+    if (stored) setVerifiedPhone(stored);
+  }, []);
+
+  // Save to sessionStorage when verified at checkout too
+  const handleVerified = (phone: string) => {
+    sessionStorage.setItem("bb_verified_phone", phone);
+    setVerifiedPhone(phone);
+  };
+
   useEffect(() => {
     const checkout = state.checkout;
     // Guard against re-opening the modal when React re-renders.
@@ -290,7 +302,7 @@ export function CheckoutForm({ codEnabled = true }: { codEnabled?: boolean }) {
 
   // Step 1: Phone verification
   if (!verifiedPhone) {
-    return <PhoneVerification onVerified={setVerifiedPhone} />;
+    return <PhoneVerification onVerified={handleVerified} />;
   }
 
   // Step 2: Delivery details + payment (phone pre-filled and locked)
