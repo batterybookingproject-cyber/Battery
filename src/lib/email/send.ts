@@ -3,22 +3,39 @@ import { isSupabaseConfigured, hasServiceRole } from "@/lib/supabase/config";
 import { siteUrl } from "@/lib/site";
 import * as templates from "./templates";
 import type { Email, OrderEmailData } from "./templates";
+import nodemailer from "nodemailer";
 
 /**
- * Transactional email delivery (documentation section 14).
+ * Transactional email delivery via Gmail SMTP.
  *
- * Talks to Resend over its REST API with fetch — no SDK. Every send is
+ * Uses Gmail App Password for authentication. Every send is
  * recorded in email_log so a missing confirmation can be traced.
+ *
+ * Required env vars:
+ *   GMAIL_USER         – Gmail address (e.g. batterybookingproject@gmail.com)
+ *   GMAIL_APP_PASSWORD – 16-char App Password from Google Account
  *
  * Sending never throws. An order must not fail because the mail provider is
  * having a bad day; the failure is recorded and logged instead.
  */
 
-const resendKey = process.env.RESEND_API_KEY ?? "";
-const fromAddress = process.env.EMAIL_FROM || "BatteryBooking <orders@batterybooking.in>";
-const adminAddress = process.env.ADMIN_EMAIL || "";
+const gmailUser = process.env.GMAIL_USER ?? "";
+const gmailAppPassword = process.env.GMAIL_APP_PASSWORD ?? "";
+const fromAddress = process.env.EMAIL_FROM || `BatteryBooking <${gmailUser}>`;
+const adminAddress = process.env.ADMIN_EMAIL || gmailUser;
 
-export const isEmailConfigured = Boolean(resendKey);
+export const isEmailConfigured = Boolean(gmailUser) && Boolean(gmailAppPassword);
+
+// Create reusable transporter
+const transporter = isEmailConfigured
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: gmailUser,
+        pass: gmailAppPassword,
+      },
+    })
+  : null;
 
 type SendResult = { status: "sent" | "failed" | "skipped"; error?: string };
 
@@ -50,34 +67,21 @@ async function deliver(
 ): Promise<SendResult> {
   if (!to) return { status: "skipped", error: "no recipient" };
 
-  if (!isEmailConfigured) {
-    // Loud in development, so it is obvious mail is not wired up rather than
-    // silently going nowhere.
-    console.info(`[email] RESEND_API_KEY not set — would send "${email.subject}" to ${to}`);
+  if (!isEmailConfigured || !transporter) {
+    console.info(`[email] Gmail SMTP not configured — would send "${email.subject}" to ${to}`);
     await record({ to, template, subject: email.subject, status: "skipped",
-      error: "RESEND_API_KEY not set", relatedType: related?.type, relatedId: related?.id });
+      error: "Gmail SMTP not configured", relatedType: related?.type, relatedId: related?.id });
     return { status: "skipped" };
   }
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: fromAddress, to: [to],
-        subject: email.subject, html: email.html, text: email.text,
-      }),
-      cache: "no-store",
+    await transporter.sendMail({
+      from: fromAddress,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
     });
-
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error(`[email] ${template} to ${to} failed (${response.status}): ${detail}`);
-      await record({ to, template, subject: email.subject, status: "failed",
-        error: `${response.status}: ${detail.slice(0, 300)}`,
-        relatedType: related?.type, relatedId: related?.id });
-      return { status: "failed", error: detail };
-    }
 
     await record({ to, template, subject: email.subject, status: "sent",
       relatedType: related?.type, relatedId: related?.id });

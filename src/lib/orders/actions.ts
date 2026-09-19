@@ -9,7 +9,7 @@ import { isSupabaseConfigured, hasServiceRole, NOT_CONFIGURED_MESSAGE } from "@/
 import { checkRateLimit, TOO_MANY_REQUESTS } from "@/lib/security/rate-limit";
 import { getCart } from "@/lib/cart/queries";
 import { sendOrderConfirmation } from "@/lib/email/send";
-import { whatsappOrderConfirmed } from "@/lib/whatsapp/notifications";
+import { whatsappOrderConfirmed, whatsappRequestLocation } from "@/lib/whatsapp/notifications";
 import { toPaise } from "@/lib/cart/pricing";
 import {
   createRazorpayOrder, verifyCheckoutSignature, fetchRazorpayPayment,
@@ -288,6 +288,7 @@ export async function confirmPayment(input: {
   // Email failures never block the confirmation; send.ts records and logs them.
   await sendOrderConfirmation(orderId);
   await whatsappOrderConfirmed(orderId);
+  await whatsappRequestLocation(orderId);
 
   revalidatePath("/cart");
   revalidatePath("/account/orders");
@@ -387,6 +388,7 @@ export async function placeCodOrder(_prev: CheckoutState, formData: FormData): P
   await incrementCouponUsage(order.id);
   await sendOrderConfirmation(order.id);
   await whatsappOrderConfirmed(order.id);
+  await whatsappRequestLocation(order.id);
   revalidatePath("/cart");
   redirect(`/checkout/success/${order.order_number}`);
 }

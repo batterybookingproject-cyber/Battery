@@ -85,7 +85,7 @@ export const BLOG_POSTS: Record<string, BlogPostData> = {
       },
       {
         heading: "Maintenance tips to extend battery life",
-        body: "A well-maintained inverter battery can last 4–5 years:\n\n1. **Check water levels monthly** — Top up with distilled water only. Never use tap water.\n2. **Keep terminals clean** — Apply petroleum jelly to prevent corrosion.\n3. **Don't let it fully discharge** — Deep discharge damages plates. Shut off heavy loads when backup is low.\n4. **Ensure ventilation** — Batteries release hydrogen during charging. Keep the area ventilated.\n5. **Use it regularly** — If you have very few power cuts, manually discharge and recharge once a month.\n\nNeed help choosing? Use our Battery Finder or call our power desk at **080 6100 4100**."
+        body: "A well-maintained inverter battery can last 4–5 years:\n\n1. **Check water levels monthly** — Top up with distilled water only. Never use tap water.\n2. **Keep terminals clean** — Apply petroleum jelly to prevent corrosion.\n3. **Don't let it fully discharge** — Deep discharge damages plates. Shut off heavy loads when backup is low.\n4. **Ensure ventilation** — Batteries release hydrogen during charging. Keep the area ventilated.\n5. **Use it regularly** — If you have very few power cuts, manually discharge and recharge once a month.\n\nNeed help choosing? Use our Battery Finder or call our power desk at **+91 91130 87422**."
       }
     ]
   },
@@ -121,7 +121,7 @@ export const BLOG_POSTS: Record<string, BlogPostData> = {
       },
       {
         heading: "Tips to get the best exchange value",
-        body: "1. **Don't drain it completely** — A battery with some remaining charge weighs more (electrolyte intact) and gets a better price.\n2. **Keep terminals clean** — Heavily corroded batteries may be assessed lower.\n3. **Exchange at purchase** — The best exchange rates are available when you buy a new battery. Standalone buyback rates are typically 10–15% lower.\n4. **Don't remove acid** — Some people drain the acid before disposal, which reduces weight and exchange value.\n5. **Have the old battery ready** — Our technician's visit is time-bound, so keep the old battery accessible.\n\nReady to exchange? Browse our catalogue and select the exchange option at checkout, or call **080 6100 4100** for a quick estimate."
+        body: "1. **Don't drain it completely** — A battery with some remaining charge weighs more (electrolyte intact) and gets a better price.\n2. **Keep terminals clean** — Heavily corroded batteries may be assessed lower.\n3. **Exchange at purchase** — The best exchange rates are available when you buy a new battery. Standalone buyback rates are typically 10–15% lower.\n4. **Don't remove acid** — Some people drain the acid before disposal, which reduces weight and exchange value.\n5. **Have the old battery ready** — Our technician's visit is time-bound, so keep the old battery accessible.\n\nReady to exchange? Browse our catalogue and select the exchange option at checkout, or call **+91 91130 87422** for a quick estimate."
       }
     ]
   }

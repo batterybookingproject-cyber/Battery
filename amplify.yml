@@ -8,7 +8,7 @@ applications:
             - npm ci
         build:
           commands:
-            - env | grep -E '^(SUPABASE_SERVICE_ROLE_KEY|WHATSAPP_ACCESS_TOKEN|WHATSAPP_PHONE_NUMBER_ID|RAZORPAY_KEY_ID|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET|ADMIN_EMAIL|CRON_SECRET)=' >> .env.production
+            - env | grep -E '^(SUPABASE_SERVICE_ROLE_KEY|WHATSAPP_ACCESS_TOKEN|WHATSAPP_PHONE_NUMBER_ID|RAZORPAY_KEY_ID|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET|ADMIN_EMAIL|CRON_SECRET|GMAIL_USER|GMAIL_APP_PASSWORD)=' >> .env.production
             - npm run build
       artifacts:
         baseDirectory: .next

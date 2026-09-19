@@ -12,7 +12,7 @@ const announcementItems = [
   "🚗 Free doorstep installation",
   "✅ Genuine batteries from trusted brands",
   "♻️ Old battery exchange available",
-  "📞 Call 080 6100 4100 for instant support",
+  "📞 Call +91 91130 87422 for instant support",
   "🛡️ Up to 60 months warranty",
 ];
 
@@ -64,7 +64,7 @@ export function Footer() {
       <div className="footer-brand">
         <Logo/>
         <p>Genuine battery power, delivered with confidence across Bengaluru.</p>
-        <span><Icon name="phone" size={15}/> Need help? <b>080 6100 4100</b></span>
+        <span><Icon name="phone" size={15}/> Need help? <b>+91 91130 87422</b></span>
       </div>
       <div>
         <h4>Shop</h4>
