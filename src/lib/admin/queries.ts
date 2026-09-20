@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Enums } from "@/types/database";
 import type { ImageRow } from "@/lib/catalog/mappers";
@@ -231,10 +231,19 @@ export async function getCustomers(limit = 100): Promise<CustomerRow[]> {
   if (!isSupabaseConfigured) return [];
 
   const supabase = await createClient();
-  const [profiles, orders] = await Promise.all([
+  const serviceClient = createServiceRoleClient();
+
+  const [profiles, orders, authUsers] = await Promise.all([
     supabase.from("profiles").select("id, full_name, phone, role, status, created_at").limit(limit),
     supabase.from("orders").select("user_id, email, grand_total, payment_status"),
+    serviceClient.auth.admin.listUsers({ perPage: 1000 }),
   ]);
+
+  // Build a map of user_id → email from auth.users
+  const emailMap = new Map<string, string>();
+  for (const user of authUsers.data?.users ?? []) {
+    if (user.email) emailMap.set(user.id, user.email);
+  }
 
   const stats = new Map<string, { count: number; value: number; email: string }>();
   for (const order of orders.data ?? []) {
@@ -250,7 +259,7 @@ export async function getCustomers(limit = 100): Promise<CustomerRow[]> {
     ...p,
     orderCount: stats.get(p.id)?.count ?? 0,
     lifetimeValue: stats.get(p.id)?.value ?? 0,
-    email: stats.get(p.id)?.email ?? "—",
+    email: emailMap.get(p.id) ?? stats.get(p.id)?.email ?? "—",
   })).sort((a, b) => b.lifetimeValue - a.lifetimeValue);
 }
 

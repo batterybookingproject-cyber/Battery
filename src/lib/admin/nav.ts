@@ -48,18 +48,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/customers", label: "Customers" },
       { href: "/admin/coupons", label: "Coupons" },
       { href: "/admin/subscribers", label: "Subscribers" },
-      { href: "/admin/content", label: "Content" },
     ],
   },
   {
     title: "Store settings",
     items: [
       { href: "/admin/pincodes", label: "Pincodes", hint: "areas you deliver to" },
-      { href: "/admin/shipping", label: "Shipping" },
       { href: "/admin/reports", label: "Reports" },
-      { href: "/admin/staff", label: "Staff" },
       { href: "/admin/audit-log", label: "Audit log" },
-      { href: "/admin/settings", label: "Settings" },
     ],
   },
 ];
