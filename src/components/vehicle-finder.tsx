@@ -236,7 +236,7 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           </label>
           <div className="model-picker">
             {make.models.filter(item => `${item.name} ${item.fuel}`.toLowerCase().includes(term)).map(item => <button key={modelKeyOf(item)} onClick={() => chooseModel(item)}>
-              <div><b>{item.name}</b><small>{item.fuel} · {item.years}</small></div>
+              <div><b>{item.name}</b><small>{[item.fuel, item.years].filter(Boolean).join(" · ")}</small></div>
               <em>{item.group.join(", ")}</em>
               <Icon name="chevron" size={17}/>
             </button>)}
@@ -256,8 +256,8 @@ export function VehicleFinder({ categories: finderCategories, batteries: fitBatt
           <div className="fitment-summary">
             <span><Icon name="check" size={17}/></span>
             <div>
-              <b>{make.name} {model.name} · {model.fuel}</b>
-              <small>{model.years} · needs a {model.group.join(" or ")} battery</small>
+              <b>{[`${make.name} ${model.name}`, model.fuel].filter(Boolean).join(" · ")}</b>
+              <small>{[model.years, `needs a ${model.group.join(" or ")} battery`].filter(Boolean).join(" · ")}</small>
             </div>
             <button className="reset-link" onClick={() => chooseMake(make.name)}>Change {config.modelStep.toLowerCase()}</button>
           </div>

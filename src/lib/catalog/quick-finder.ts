@@ -4,6 +4,7 @@ import { inr } from "@/lib/format";
 import { FITMENT_SPEC_KEYS } from "@/lib/catalog/mappers";
 import { collectionCategories } from "@/data/fitment";
 import type { Enums } from "@/types/database";
+import { formatVehicleYears } from "@/lib/fitment/years";
 
 /**
  * Backs the home page quick finder: type a car name, get its models, pick one,
@@ -150,7 +151,7 @@ export async function findVehicles(category: string, term: string, limit = 8): P
     .limit(limit);
 
   return (data ?? []).map(v => {
-    const years = v.year_from && v.year_to ? `${v.year_from}–${v.year_to}` : "";
+    const years = formatVehicleYears(v.year_from, v.year_to);
     return {
       id: v.id,
       make: v.make,

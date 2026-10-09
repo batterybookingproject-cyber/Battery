@@ -89,7 +89,7 @@ export async function AdminFitment() {
     {vehicles.length === 0 ? (
       <AdminEmpty
         title="No vehicles yet"
-        hint="Add a car above, or paste a CSV. Until then the storefront finder has nothing to offer."
+        hint="Add a vehicle above, upload a CSV file or paste CSV rows. Years are optional."
       />
     ) : (
       Object.entries(byType).map(([type, list]) => (

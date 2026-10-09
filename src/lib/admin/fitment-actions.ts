@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase/config";
 import { getSessionUser } from "@/lib/auth/session";
@@ -9,6 +8,7 @@ import { CATALOGUE_ROLES } from "@/lib/auth/roles";
 import { recordAudit } from "./audit";
 import { FITMENT_SPEC_KEYS } from "@/lib/catalog/mappers";
 import type { Json } from "@/types/database";
+import { vehicleSchema, parseVehicleCsv } from "@/lib/fitment/validation";
 
 export type FitmentState = { error?: string; message?: string };
 
@@ -31,19 +31,6 @@ async function editor(): Promise<{ id: string } | { error: string }> {
 }
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const year = (f: FormData, k: string) => {
-  const raw = text(f, k);
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= 1900 && n <= 2100 ? n : null;
-};
-
-const vehicleSchema = z.object({
-  vehicle_type: z.enum(["car", "two_wheeler", "inverter", "solar", "commercial", "marine"]),
-  make: z.string().trim().min(1, "Enter a make.").max(80),
-  model: z.string().trim().min(1, "Enter a model.").max(80),
-  fitment_group: z.string().trim().min(1, "Enter a fitment group, e.g. DIN50.").max(40),
-});
 
 export async function saveVehicle(_prev: FitmentState, formData: FormData): Promise<FitmentState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
@@ -52,26 +39,18 @@ export async function saveVehicle(_prev: FitmentState, formData: FormData): Prom
   if ("error" in who) return who;
 
   const parsed = vehicleSchema.safeParse({
-    vehicle_type: text(formData, "vehicle_type") || "car",
+    vehicle_type: (text(formData, "vehicle_type") || "car").toLowerCase(),
     make: text(formData, "make"),
     model: text(formData, "model"),
-    fitment_group: text(formData, "fitment_group").toUpperCase(),
+    fitment_group: text(formData, "fitment_group"),
+    variant: text(formData, "variant"),
+    year_from: text(formData, "year_from"),
+    year_to: text(formData, "year_to"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the vehicle details." };
 
-  const yearFrom = year(formData, "year_from");
-  const yearTo = year(formData, "year_to");
-  if (yearFrom && yearTo && yearTo < yearFrom) {
-    return { error: "The last year cannot be before the first." };
-  }
-
   const id = text(formData, "vehicleId");
-  const row = {
-    ...parsed.data,
-    variant: text(formData, "variant") || null,
-    year_from: yearFrom,
-    year_to: yearTo,
-  };
+  const row = parsed.data;
 
   const supabase = await createClient();
   const { error } = id
@@ -80,7 +59,7 @@ export async function saveVehicle(_prev: FitmentState, formData: FormData): Prom
 
   if (error) {
     return { error: /duplicate key/i.test(error.message)
-      ? "That exact make, model, variant and year already exists."
+      ? "That exact vehicle and fitment group already exists."
       : "Could not save that vehicle." };
   }
 
@@ -116,7 +95,7 @@ export async function deleteVehicle(_prev: FitmentState, formData: FormData): Pr
 /**
  * Bulk vehicle import (section 7, module 23).
  *
- * Expects: type,make,model,variant,year_from,year_to,fitment_group
+ * Accepts an uploaded CSV or pasted rows. Year cells and year headers are optional.
  * The whole file is validated before anything is written, so a bad row on
  * line 40 does not leave 39 half-imported vehicles behind.
  */
@@ -126,65 +105,44 @@ export async function importVehicles(_prev: FitmentState, formData: FormData): P
   const who = await editor();
   if ("error" in who) return who;
 
-  const raw = String(formData.get("csv") ?? "").trim();
-  if (!raw) return { error: "Paste some CSV rows first." };
-
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length === 0) return { error: "Nothing to import." };
-
-  // Skip a header row if present.
-  if (/^type\s*,/i.test(lines[0])) lines.shift();
-
-  type VehicleInsert = z.infer<typeof vehicleSchema> & {
-    variant: string | null;
-    year_from: number | null;
-    year_to: number | null;
-  };
-  const rows: VehicleInsert[] = [];
-  const problems: string[] = [];
-
-  lines.forEach((line, i) => {
-    const cells = line.split(",").map(c => c.trim());
-    const [type, make, model, variant, from, to, group] = cells;
-    const parsed = vehicleSchema.safeParse({
-      vehicle_type: (type || "car").toLowerCase(),
-      make, model,
-      fitment_group: (group ?? "").toUpperCase(),
-    });
-    if (!parsed.success) {
-      problems.push(`Line ${i + 1}: ${parsed.error.issues[0]?.message}`);
-      return;
-    }
-    const yFrom = from ? Number(from) : null;
-    const yTo = to ? Number(to) : null;
-    if (yFrom && yTo && yTo < yFrom) {
-      problems.push(`Line ${i + 1}: last year is before the first.`);
-      return;
-    }
-    rows.push({
-      ...parsed.data,
-      variant: variant || null,
-      year_from: Number.isInteger(yFrom) ? yFrom : null,
-      year_to: Number.isInteger(yTo) ? yTo : null,
-    });
-  });
-
-  if (problems.length > 0) {
-    return { error: `Nothing was imported. ${problems.slice(0, 3).join(" ")}${problems.length > 3 ? ` (+${problems.length - 3} more)` : ""}` };
+  const file = formData.get("csv_file");
+  const pasted = text(formData, "csv");
+  const hasFile = file instanceof File && file.size > 0;
+  if (hasFile && pasted) return { error: "Choose a CSV file or paste rows, using only one source at a time." };
+  if (hasFile && !file.name.toLowerCase().endsWith(".csv")) return { error: "Choose a .csv file." };
+  const maxBytes = 1024 * 1024;
+  if ((hasFile ? file.size : Buffer.byteLength(pasted, "utf8")) > maxBytes) {
+    return { error: "CSV imports must be 1 MB or smaller." };
   }
+  let raw = pasted;
+  if (hasFile) {
+    try { raw = await file.text(); }
+    catch { return { error: "Could not read that CSV file. Try selecting it again." }; }
+  }
+  if (!raw.trim()) return { error: "Choose a CSV file or paste some rows first." };
+
+  const parsed = parseVehicleCsv(raw);
+  if (parsed.error !== undefined) return { error: parsed.error };
+  const rows = parsed.rows;
 
   const supabase = await createClient();
-  const { error } = await supabase.from("vehicles").upsert(rows, { ignoreDuplicates: true });
-  if (error) return { error: "Import failed. Check the columns and try again." };
+  // The vehicle identity index contains coalesce expressions, which cannot be
+  // targeted by PostgREST upsert. The RPC skips identity conflicts atomically.
+  const { data, error } = await supabase.rpc("import_fitment_vehicles", { p_rows: rows });
+  if (error) return { error: error.code === "PGRST202"
+    ? "CSV import needs the latest fitment database migration (0024)."
+    : "Import failed. Nothing was imported. Check the columns and try again." };
 
+  const imported = data ?? 0;
+  const skipped = rows.length - imported;
   await recordAudit({
     actorId: who.id, action: "vehicle.imported", entityType: "vehicle",
-    newValue: { count: rows.length } as unknown as Json,
+    newValue: { count: imported, skipped } as unknown as Json,
   });
 
   revalidatePath("/admin/fitment");
   revalidatePath("/battery-finder");
-  return { message: `Imported ${rows.length} ${rows.length === 1 ? "vehicle" : "vehicles"}.` };
+  return { message: `Imported ${imported} ${imported === 1 ? "vehicle" : "vehicles"}.${skipped ? ` Skipped ${skipped} ${skipped === 1 ? "duplicate" : "duplicates"}.` : ""}` };
 }
 
 /**

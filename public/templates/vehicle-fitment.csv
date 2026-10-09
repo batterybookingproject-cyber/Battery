@@ -1,0 +1,3 @@
+type,make,model,variant,year_from,year_to,fitment_group
+car,Hyundai,Creta,Petrol,,,DIN50
+car,Hyundai,Creta,Diesel,2020,2026,DIN60

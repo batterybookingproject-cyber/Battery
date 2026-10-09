@@ -9,6 +9,7 @@ import {
   uploadProductImage, deleteProductImage, setPrimaryImage, type MediaState,
 } from "@/lib/admin/media-actions";
 import { useSavedCount } from "@/components/admin/image-field";
+import { formatVehicleYears } from "@/lib/fitment/years";
 
 const EMPTY_FIT: FitmentState = {};
 const EMPTY_MEDIA: MediaState = {};
@@ -63,10 +64,10 @@ export function VehicleForm({ vehicle, groups }: { vehicle?: VehicleRow; groups:
         <label>Variant <small>fuel, or load profile for equipment</small>
           <input name="variant" defaultValue={vehicle?.variant ?? ""} placeholder="Petrol"/>
         </label>
-        <label>Years
+        <label>Years <small>optional — leave either or both blank</small>
           <span className="year-pair">
-            <input name="year_from" type="number" min="1900" max="2100" defaultValue={vehicle?.year_from ?? ""} placeholder="2020"/>
-            <input name="year_to" type="number" min="1900" max="2100" defaultValue={vehicle?.year_to ?? ""} placeholder="2026"/>
+            <input name="year_from" aria-label="Year from (optional)" type="number" min="1900" max="2100" step="1" defaultValue={vehicle?.year_from ?? ""} placeholder="Year from (optional)"/>
+            <input name="year_to" aria-label="Year to (optional)" type="number" min="1900" max="2100" step="1" defaultValue={vehicle?.year_to ?? ""} placeholder="Year to (optional)"/>
           </span>
         </label>
       </div>
@@ -90,20 +91,27 @@ export function DeleteVehicle({ vehicleId }: { vehicleId: string }) {
   );
 }
 
-/** Paste-a-CSV bulk import. Validates the whole file before writing anything. */
+/** Upload or paste a CSV. Validates the whole file before writing anything. */
 export function VehicleImport() {
   const [state, action, pending] = useActionState(importVehicles, EMPTY_FIT);
   return (
     <form action={action} className="admin-form">
       <Feedback state={state}/>
-      <label>Paste CSV rows
+      <label>Upload CSV file <small>up to 1 MB</small>
+        <input name="csv_file" type="file" accept=".csv,text/csv" disabled={pending}/>
+      </label>
+      <a className="row-action" href="/templates/vehicle-fitment.csv" download>Download sample CSV</a>
+      <label>Or paste CSV rows
         <textarea
           name="csv"
           rows={6}
-          placeholder={"type,make,model,variant,year_from,year_to,fitment_group\ncar,Hyundai,Creta,Petrol,2020,2026,DIN50\ncar,Hyundai,Creta,Diesel,2020,2026,DIN60"}
+          placeholder={"type,make,model,variant,year_from,year_to,fitment_group\ncar,Hyundai,Creta,Petrol,,,DIN50\ncar,Hyundai,Creta,Diesel,2020,2026,DIN60"}
         />
       </label>
       <p className="admin-hint">
+        Use a file or pasted rows. Year from and year to are optional: leave the cells blank,
+        or omit their columns when using a header. Make, model and fitment_group are required.
+        {" "}
         Nothing is written unless every row is valid. Duplicates are skipped.
       </p>
       <button className="button button-dark" disabled={pending}>
@@ -191,9 +199,7 @@ export function ImageControls({ productId, imageId, isPrimary }: {
  */
 export function EditableVehicleRow({ vehicle, groups }: { vehicle: VehicleRow; groups: string[] }) {
   const [open, setOpen] = useState(false);
-  const years = vehicle.year_from && vehicle.year_to
-    ? `${vehicle.year_from}–${vehicle.year_to}`
-    : "—";
+  const years = formatVehicleYears(vehicle.year_from, vehicle.year_to) || "—";
 
   return (
     <div className={`data-row${open ? " is-editing" : ""}`}>

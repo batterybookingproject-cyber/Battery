@@ -1,0 +1,31 @@
+{
+  "inputRows": 159,
+  "rowsWithBlankYears": 141,
+  "rowsWithYears": 18,
+  "uniqueRows": 158,
+  "duplicates": [
+    {
+      "vehicle_type": "car",
+      "make": "MARUTI SUZUKI",
+      "model": "BREZZA",
+      "variant": "CNG",
+      "fitment_group": "EXIDE MATRIX MT40B20L",
+      "year_from": null,
+      "year_to": null
+    }
+  ],
+  "uploadedCsv": "Imported 158 vehicles. Skipped 1 duplicate.",
+  "repeatedImport": "Imported 0 vehicles. Skipped 159 duplicates.",
+  "checks": {
+    "csvOmittedYears": true,
+    "manualBlankYears": true,
+    "editClearYears": true,
+    "exactStoredData": true,
+    "invalidImportDoesNotWrite": true,
+    "atomicDatabaseRollback": true,
+    "undatedVehiclesInFinder": true,
+    "permissions": true,
+    "migration": true
+  },
+  "environment": "Local in-memory PostgreSQL; no Supabase changes"
+}

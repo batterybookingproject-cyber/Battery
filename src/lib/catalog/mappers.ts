@@ -1,6 +1,7 @@
 import type { Product } from "@/data/catalog";
 import type { FitMake, FitBattery } from "@/data/fitment";
 import { inr } from "@/lib/format";
+import { formatVehicleYears } from "@/lib/fitment/years";
 
 /**
  * Pure row -> view-model translation.
@@ -208,7 +209,7 @@ export function toFitMakes(rows: VehicleRow[]): FitMake[] {
       make = { name: row.make, models: [] };
       makes.set(row.make, make);
     }
-    const years = row.year_from && row.year_to ? `${row.year_from}–${row.year_to}` : "";
+    const years = formatVehicleYears(row.year_from, row.year_to);
     const modelKey = `${row.model}|${row.variant ?? ""}|${years}`;
     // Merge entries that share the same model + variant + year range.
     const existing = make.models.find(

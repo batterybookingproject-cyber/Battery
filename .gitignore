@@ -10,5 +10,5 @@ tsconfig.tsbuildinfo
 .env.test.local
 .env.production.local
 
-# Isolated build output (NEXT_DIST_DIR), never committed.
+# Development and isolated build output, never committed.
 .next-*

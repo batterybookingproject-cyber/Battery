@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { inr } from "@/lib/format";
+import { formatVehicleYears } from "@/lib/fitment/years";
 
 /**
  * Everything the product page renders (documentation section 8.2):
@@ -171,7 +172,7 @@ export async function getProductDetail(slug: string): Promise<ProductDetailData 
     documents: row.product_documents.map(d => ({ title: d.title, url: d.file_url, type: d.file_type })),
     fitment: row.product_fitment.flatMap(f => f.vehicles ? [{
       make: f.vehicles.make, model: f.vehicles.model, variant: f.vehicles.variant,
-      years: f.vehicles.year_from && f.vehicles.year_to ? `${f.vehicles.year_from}–${f.vehicles.year_to}` : "",
+      years: formatVehicleYears(f.vehicles.year_from, f.vehicles.year_to),
     }] : []),
     reviews,
     ratingAverage,

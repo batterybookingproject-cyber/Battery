@@ -1980,6 +1980,7 @@ export type Database = {
       current_user_role: { Args: Record<string, never>; Returns: Database["public"]["Enums"]["user_role"] };
       fail_order_payment: { Args: { p_order_id?: string; p_reason?: string }; Returns: undefined };
       has_role: { Args: { allowed?: Database["public"]["Enums"]["user_role"][] }; Returns: boolean };
+      import_fitment_vehicles: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_staff: { Args: Record<string, never>; Returns: boolean };
       is_super_admin: { Args: Record<string, never>; Returns: boolean };

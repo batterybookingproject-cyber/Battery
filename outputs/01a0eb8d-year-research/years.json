@@ -1,0 +1,434 @@
+[
+  {
+    "start": 38,
+    "end": 39,
+    "model": "VOLKSWAGEN PASSAT DIESEL",
+    "from": 2007,
+    "to": 2019,
+    "sources": [
+      "https://www.volkswagen.co.in/en/volkswagen-brand/brand-experience/about-us.html",
+      "https://www.motorbeam.com/vw-passat-discontinued-next-gen-coming-in-2020/"
+    ],
+    "note": "Nameplate range spans separate generations and interruptions."
+  },
+  {
+    "start": 40,
+    "end": 41,
+    "model": "VOLKSWAGEN JETTA DIESEL",
+    "from": 2008,
+    "to": 2017,
+    "sources": [
+      "https://www.volkswagen.co.in/en/volkswagen-brand/brand-experience/about-us.html",
+      "https://www.autocarindia.com/car-news-amp/next-volkswagen-jetta-debuts-in-detroit-with-eight-speed-auto-407037"
+    ],
+    "note": "Contemporaneous January 2018 report explicitly states sold until 2017."
+  },
+  {
+    "start": 44,
+    "end": 47,
+    "model": "MARUTI ESTILO PETROL",
+    "from": 2006,
+    "to": 2014,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2006/december/maruti-launches-zen-estilo-in-style",
+      "https://www.carwale.com/news/maruti-estilo-taken-off-the-companys-website/"
+    ],
+    "note": "Includes Zen Estilo; end is market withdrawal, not early production-stop reports."
+  },
+  {
+    "start": 48,
+    "end": 51,
+    "model": "MARUTI ALTO PETROL",
+    "from": 2000,
+    "to": 2023,
+    "sources": [
+      "https://www.globalsuzuki.com/globalnews/2012/1016.html",
+      "https://www.autocarindia.com/car-news-amp/9-cars-suvs-discontinued-in-india-in-2023-430170"
+    ],
+    "note": "Alto 800 family, including original Alto, as confirmed by user."
+  },
+  {
+    "start": 52,
+    "end": 55,
+    "model": "MARUTI ALTO K10 PETROL",
+    "from": 2010,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2010/august/maruti-suzuki-launches-alto-k10",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": "User confirmed K11/K12/K13 mean K10; labels preserved. Includes relaunch, with 2020-2022 interruption."
+  },
+  {
+    "start": 56,
+    "end": 59,
+    "model": "MARUTI WAGON R PETROL",
+    "from": 1999,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2019/december/maruti-suzuki-wagonr-celebrates-two-decades-of-iconic-journey",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 64,
+    "end": 67,
+    "model": "MARUTI CELERIO PETROL",
+    "from": 2014,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2017/october/maruti-suzuki-launches-refreshed-celerio-to-delight-buyers-this-festive-season",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 68,
+    "end": 71,
+    "model": "MARUTI BALENO PETROL",
+    "from": 2015,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2015/october/global-launch-of-premium-hatchback-baleno",
+      "https://www.nexaexperience.com/baleno"
+    ],
+    "note": "Hatchback as confirmed by user."
+  },
+  {
+    "start": 72,
+    "end": 75,
+    "model": "MARUTI CIAZ PETROL",
+    "from": 2014,
+    "to": 2025,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2014/october/global-debut-of-maruti-suzukis-mid-size-premium-sedan-ciaz",
+      "https://www.indiatoday.in/amp/auto/cars/story/ciaz-discontinued-maruti-confirms-2702315-2025-04-01"
+    ],
+    "note": ""
+  },
+  {
+    "start": 76,
+    "end": 79,
+    "model": "MARUTI IGNIS PETROL",
+    "from": 2017,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2017/january/maruti-suzuki-unveils-ignis-india-first-premium-urban-compact-vehicle-for-the-millennials",
+      "https://www.autocarindia.com/car-news-amp/maruti-winds-down-production-of-ignis-439439"
+    ],
+    "note": "2026 last year; discontinuation reported April 2026."
+  },
+  {
+    "start": 80,
+    "end": 83,
+    "model": "MARUTI DZIRE PETROL",
+    "from": 2008,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2008/march/swift-dzire-set-to-create-excitement-in-entry-sedan-segment",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 84,
+    "end": 87,
+    "model": "MARUTI BREZZA PETROL",
+    "from": 2020,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2020/february/maruti-suzuki-launches-the-all-new-powerful-and-stylish-brezza",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": "Includes petrol Vitara Brezza introduced in 2020; earlier Brezza was diesel."
+  },
+  {
+    "start": 88,
+    "end": 91,
+    "model": "MARUTI ERTIGA PETROL",
+    "from": 2012,
+    "to": 2026,
+    "sources": [
+      "https://www.globalsuzuki.com/globalnews/2012/0412.html",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 92,
+    "end": 95,
+    "model": "MARUTI FRONX PETROL",
+    "from": 2023,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2023/april/maruti-suzuki-introduces-fronx-from-nexa-starting-at-rs-7-46lakh",
+      "https://www.nexaexperience.com/fronx"
+    ],
+    "note": ""
+  },
+  {
+    "start": 96,
+    "end": 99,
+    "model": "MARUTI S PRESSO PETROL",
+    "from": 2019,
+    "to": 2026,
+    "sources": [
+      "https://www.globalsuzuki.com/globalnews/2019/0930a.html",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 100,
+    "end": 103,
+    "model": "HONDA CITY PETROL",
+    "from": 1998,
+    "to": 2026,
+    "sources": [
+      "https://www.hondacarindia.com/press-release/honda-city-celebrates-its-25-glorious-years-in-india",
+      "https://www.hondacarindia.com/"
+    ],
+    "note": ""
+  },
+  {
+    "start": 104,
+    "end": 107,
+    "model": "HONDA AMAZE PETROL",
+    "from": 2013,
+    "to": 2026,
+    "sources": [
+      "https://global.honda/en/newsroom/worldnews/2013/4130411Amaze-India.html",
+      "https://www.hondacarindia.com/"
+    ],
+    "note": ""
+  },
+  {
+    "start": 108,
+    "end": 111,
+    "model": "HONDA JAZZ PETROL",
+    "from": 2009,
+    "to": 2023,
+    "sources": [
+      "https://global.honda/jp/news/2009/c090610.html",
+      "https://www.cardekho.com/news/general/bs6-phase-2-effect-you-can-no-longer-purchase-honda-wrv-jazz-and-fourthgen-city-30642.htm"
+    ],
+    "note": "Spans generations; sales interrupted 2013-2015."
+  },
+  {
+    "start": 112,
+    "end": 115,
+    "model": "HONDA BRIO PETROL",
+    "from": 2011,
+    "to": 2019,
+    "sources": [
+      "https://stage.hondacarindia.com/media/press-releases/honda-launches-its-small-car-brio-in-india",
+      "https://www.autocarindia.com/car-news-amp/honda-brio-discontinued-in-india-411469"
+    ],
+    "note": "2019 formal market discontinuation; production reportedly halted in late 2018."
+  },
+  {
+    "start": 116,
+    "end": 119,
+    "model": "HONDA WR-V PETROL",
+    "from": 2017,
+    "to": 2023,
+    "sources": [
+      "https://stage.hondacarindia.com/media/press-releases/honda-cars-india-launchesall-new-sporty-lifestyle-vehicle-honda-wr-v-in-india",
+      "https://www.cardekho.com/news/general/bs6-phase-2-effect-you-can-no-longer-purchase-honda-wrv-jazz-and-fourthgen-city-30642.htm"
+    ],
+    "note": ""
+  },
+  {
+    "start": 120,
+    "end": 123,
+    "model": "HONDA BR-V PETROL",
+    "from": 2016,
+    "to": 2020,
+    "sources": [
+      "https://global.honda/en/newsroom/news/2016/4160204aeng.html",
+      "https://www.cardekho.com/india-car-news/bs6-effect-honda-brv-discontinued-25352.htm"
+    ],
+    "note": ""
+  },
+  {
+    "start": 124,
+    "end": 127,
+    "model": "TOYOTA URBAN CRUISER PETROL",
+    "from": 2020,
+    "to": 2022,
+    "sources": [
+      "https://www.toyotabharat.com/news/2020/tkm-launches-its-much-awaited-compact-suv-in-india-the-all-new-toyota-urban-cruiser.html",
+      "https://www.autocarindia.com/car-news-amp/toyota8217s-brezza-based-urban-cruiser-discontinued-replacement-unlikely-426163"
+    ],
+    "note": ""
+  },
+  {
+    "start": 128,
+    "end": 131,
+    "model": "TOYOTA GLANZA PETROL",
+    "from": 2019,
+    "to": 2026,
+    "sources": [
+      "https://www.toyotabharat.com/news/2019/toyota-kirloskar-motor-forays-into-premium-hatchback-segment-with-launch-of-toyota-glanza.html",
+      "https://www.toyotabharat.com/showroom/glanza/index.html"
+    ],
+    "note": ""
+  },
+  {
+    "start": 132,
+    "end": 135,
+    "model": "TOYOTA YARIS PETROL",
+    "from": 2018,
+    "to": 2021,
+    "sources": [
+      "https://www.toyotabharat.com/documents/toyota-in-india/environment/tkm-sustainability-report-2023.pdf",
+      "https://www.toyotabharat.com/news/2021/tkm-announces-the-discontinuation-of-yaris-in-india.html"
+    ],
+    "note": ""
+  },
+  {
+    "start": 136,
+    "end": 139,
+    "model": "TOYOTA COROLLA PETROL",
+    "from": 2003,
+    "to": 2008,
+    "sources": [
+      "https://www.toyotabharat.com/news/2008/introducing-all-new-corolla-altis-designed-to-inspire.html"
+    ],
+    "note": "Original Corolla before Altis as confirmed by user."
+  },
+  {
+    "start": 140,
+    "end": 143,
+    "model": "TOYOTA INNOVA PETROL",
+    "from": 2005,
+    "to": 2016,
+    "sources": [
+      "https://www.toyotabharat.com/documents/media/innova-8.pdf"
+    ],
+    "note": "Original Innova before Crysta as confirmed by user."
+  },
+  {
+    "start": 144,
+    "end": 147,
+    "model": "TOYOTA ETIOS PETROL",
+    "from": 2010,
+    "to": 2020,
+    "sources": [
+      "https://www.autocarindia.com/car-news/toyota-corolla-and-etios-range-bow-out-416785"
+    ],
+    "note": ""
+  },
+  {
+    "start": 148,
+    "end": 151,
+    "model": "TOYOTA ETIOS LIVA PETROL",
+    "from": 2011,
+    "to": 2020,
+    "sources": [
+      "https://www.toyotabharat.com/news/2011/toyota-kirloskar-motor-launches-its-first-ever-hatchback-in-india.html",
+      "https://www.autocarindia.com/car-news/toyota-corolla-and-etios-range-bow-out-416785"
+    ],
+    "note": ""
+  },
+  {
+    "start": 152,
+    "end": 155,
+    "model": "MITSUBISHI LANCER PETROL",
+    "from": 1998,
+    "to": 2012,
+    "sources": [
+      "https://www.mitsubishi-motors.com/en/corporate/ir/library/pdf/fact0009.pdf",
+      "https://www.carwale.com/mitsubishi-cars/lancer-2004-2012/"
+    ],
+    "note": ""
+  },
+  {
+    "start": 156,
+    "end": 159,
+    "model": "MITSUBISHI CEDIA PETROL",
+    "from": 2006,
+    "to": 2013,
+    "sources": [
+      "https://www.hindustantimes.com/india/hm-launches-mitsubishi-lancer-cedia/story-i8X04tpzsCWWtg5vociJFN.html",
+      "https://www.team-bhp.com/news/official-mitsubishi-india-discontinues-cedia-sedan"
+    ],
+    "note": ""
+  },
+  {
+    "start": 160,
+    "end": 163,
+    "model": "MARUTI BALENO CNG",
+    "from": 2022,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2022/october/maruti-suzuki-india-limited-expands-green-cars-portfolio-to-nexa",
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2026/september/maruti-suzuki-launches-auto-green-mission-with-the-introduction-of-automatic-s-cng-swift-dzire-and-baleno"
+    ],
+    "note": ""
+  },
+  {
+    "start": 164,
+    "end": 167,
+    "model": "MARUTI WAGON R CNG",
+    "from": 2010,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2010/august/maruti-suzuki-introduces-next-generation-cng-technology",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 168,
+    "end": 171,
+    "model": "MARUTI SWIFT CNG",
+    "from": 2022,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2022/august/designed-to-thrill-maruti-suzuki-swift-now-also-available-with-s-cng-technology",
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2026/september/maruti-suzuki-launches-auto-green-mission-with-the-introduction-of-automatic-s-cng-swift-dzire-and-baleno",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 172,
+    "end": 175,
+    "model": "MARUTI DZIRE CNG",
+    "from": 2022,
+    "to": 2026,
+    "sources": [
+      "https://marutistoragenew.blob.core.windows.net/msilintiwebpdf/Your_favorite_sedan-Maruti_Suzuki_Dzire_now_also_available_with_S-CNG_Technology.pdf",
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2026/september/maruti-suzuki-launches-auto-green-mission-with-the-introduction-of-automatic-s-cng-swift-dzire-and-baleno",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": "Private passenger Dzire, excluding Tour taxi variants."
+  },
+  {
+    "start": 176,
+    "end": 179,
+    "model": "MARUTI ERTIGA CNG",
+    "from": 2013,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/genuine-parts/sitemap/ertiga",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  },
+  {
+    "start": 180,
+    "end": 184,
+    "model": "MARUTI BREZZA CNG",
+    "from": 2023,
+    "to": 2026,
+    "sources": [
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2023/march/maruti-suzuki-introduces-all-new-brezza-s-cng",
+      "https://www.marutisuzuki.com/corporate/media/press-releases/2026/july/maruti-suzuki-launches-new-brezza-turbo-boosterjet-with-powerpacked-performance",
+      "https://www.marutisuzuki.com/arena"
+    ],
+    "note": ""
+  }
+]

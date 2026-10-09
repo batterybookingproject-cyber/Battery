@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "node scripts/build.mjs",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:fitment": "node --test scripts/fitment.test.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "^10.70.0",
